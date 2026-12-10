@@ -1,0 +1,843 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>抽選リスト</title>
+<style>
+  :root{
+    --bg:#f4f5f7;
+    --surface:#ffffff;
+    --surface-2:#f8f9fb;
+    --border:#e2e5ea;
+    --text:#171a21;
+    --muted:#6b7280;
+    --muted2:#9aa0ad;
+    --red:#d92d20;
+    --red-bg:#fff1f0;
+    --red-border:#fecdca;
+    --green:#067647;
+    --green-bg:#ecfdf3;
+    --amber:#b54708;
+    --amber-bg:#fffaeb;
+    --blue:#175cd3;
+    --blue-bg:#eff8ff;
+    --accent:#e60012;
+    --accent-one:#0e7490;
+    --shadow:0 1px 2px rgba(16,24,40,.06), 0 1px 3px rgba(16,24,40,.08);
+    --radius:16px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#0f1115;
+      --surface:#1a1d24;
+      --surface-2:#22262f;
+      --border:#2e333f;
+      --text:#f2f4f7;
+      --muted:#98a2b3;
+      --muted2:#667085;
+      --red:#f97066;
+      --red-bg:#2a1614;
+      --red-border:#5a2320;
+      --green:#32d583;
+      --green-bg:#0d2b1f;
+      --amber:#fdb022;
+      --amber-bg:#2e2106;
+      --blue:#84adff;
+      --blue-bg:#16233f;
+      --shadow:0 1px 2px rgba(0,0,0,.4);
+    }
+  }
+  *{box-sizing:border-box}
+  html{ -webkit-text-size-adjust:100% }
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--text);
+    font-family: "Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP",system-ui,-apple-system,Segoe UI,sans-serif;
+    line-height:1.5;
+    padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+  }
+  button, [role="button"]{ min-height:44px; }
+  a{ color:inherit; }
+
+  .wrap{ max-width:760px; margin:0 auto; padding:0 14px 32px; }
+  @media(min-width:640px){ .wrap{ padding:0 20px 40px } }
+
+  /* Header */
+  .top{
+    padding:18px 2px 10px;
+  }
+  .top-row{ display:flex; align-items:flex-start; justify-content:space-between; gap:12px; }
+  .date-label{
+    font-size:13px; color:var(--muted); font-weight:600; letter-spacing:.02em;
+  }
+  .top h1{
+    margin:2px 0 0; font-size:28px; line-height:1.15; letter-spacing:-.02em; font-weight:800;
+  }
+  .intro-note{
+    margin:10px 0 0; background:var(--surface); border:1px solid var(--border); border-radius:12px;
+    padding:10px 13px; box-shadow:var(--shadow);
+  }
+  .intro-note p{ margin:0; font-size:13.5px; color:var(--text); line-height:1.6; }
+  .intro-note p + p{ margin-top:5px; font-size:13px; color:var(--muted); display:flex; gap:7px; align-items:flex-start; }
+  .intro-note .check-dot{
+    flex-shrink:0; width:18px; height:18px; margin-top:1px; border-radius:6px;
+    background:var(--green-bg); color:var(--green); display:flex; align-items:center; justify-content:center;
+  }
+  .intro-note .storage-warn{
+    margin-top:7px; font-size:12.5px; font-weight:700; color:var(--amber); line-height:1.55;
+  }
+  .today-pill{
+    flex-shrink:0; background:var(--red); color:#fff; font-weight:800; font-size:13px;
+    padding:8px 10px; border-radius:999px; line-height:1; white-space:nowrap; margin-top:4px;
+  }
+  .today-pill small{ display:block; font-size:11px; font-weight:600; opacity:.9; margin-top:3px; text-align:center; letter-spacing:.04em;}
+
+  /* Stats strip */
+  .stats{
+    display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; margin:14px 0 0;
+  }
+  .stat{
+    background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:10px 12px;
+  }
+  .stat b{ display:block; font-size:22px; line-height:1; font-weight:800; letter-spacing:-.02em; }
+  .stat span{ display:block; margin-top:5px; font-size:12px; color:var(--muted); font-weight:600; }
+  .stat.urgent b{ color:var(--red); }
+
+  /* Tabs - sticky */
+  .tabs-wrap{
+    position:sticky; top:0; z-index:20; background:var(--bg); padding:14px 0 10px; margin:0 -2px;
+  }
+  .tabs{
+    display:flex; background:var(--surface); border:1px solid var(--border); border-radius:999px; padding:4px; gap:4px;
+    box-shadow:var(--shadow);
+  }
+  .tab-btn{
+    flex:1; border:0; background:transparent; color:var(--muted); font-weight:800; font-size:15px;
+    border-radius:999px; padding:10px 8px; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:7px;
+    min-height:48px;
+  }
+  .tab-btn .count{
+    font-size:12px; font-weight:700; background:var(--surface-2); border:1px solid var(--border);
+    padding:2px 7px; border-radius:999px; line-height:1.2;
+  }
+  .tab-btn[aria-selected="true"]{ background:var(--text); color:var(--bg); }
+  .tab-btn[aria-selected="true"] .count{ background:rgba(255,255,255,.18); border-color:transparent; color:inherit; }
+  @media (prefers-color-scheme: dark){
+    .tab-btn[aria-selected="true"]{ background:#f2f4f7; color:#101828; }
+  }
+  .tab-btn[data-tab="pokeca"][aria-selected="true"]{ background:#e60012; color:#fff; }
+  .tab-btn[data-tab="onepiece"][aria-selected="true"]{ background:#0e7490; color:#fff; }
+  .tab-btn[data-tab="gacha"][aria-selected="true"]{ background:#7c3aed; color:#fff; }
+  .tab-btn[data-tab="results"][aria-selected="true"]{ background:#b45309; color:#fff; }
+  .tab-btn{ white-space:nowrap; }
+  @media(max-width:560px){
+    .tab-btn{ font-size:13px; gap:5px; padding:10px 4px; }
+    .tab-btn .count{ font-size:11px; padding:2px 5px; }
+  }
+  @media(max-width:420px){
+    .tab-btn{ font-size:12px; gap:3px; padding:10px 2px; letter-spacing:-.02em; }
+    .tab-btn .count{ font-size:10.5px; padding:2px 4px; }
+  }
+
+  .list-head{
+    display:flex; align-items:center; justify-content:space-between; gap:10px; margin:6px 2px 10px;
+  }
+  .list-head h2{ margin:0; font-size:14px; font-weight:700; color:var(--muted); letter-spacing:.02em; }
+  .list-head span{ font-size:12.5px; color:var(--muted); }
+
+  /* Cards */
+  .list{ display:flex; flex-direction:column; gap:10px; }
+  .card{
+    background:var(--surface); border:1px solid var(--border); border-radius:var(--radius);
+    box-shadow:var(--shadow); display:flex; overflow:hidden;
+  }
+  .card.is-urgent{
+    border-color:var(--red-border); background: linear-gradient(0deg, var(--red-bg), var(--red-bg)), var(--surface);
+    background:var(--surface);
+    box-shadow:0 0 0 1px var(--red-border), var(--shadow);
+  }
+  .card.is-urgent::before{
+    content:""; width:4px; background:var(--red); flex-shrink:0;
+  }
+  .card-body{ flex:1; min-width:0; padding:14px; }
+  @media(min-width:640px){ .card-body{ padding:16px } }
+
+  .deadline-row{ display:flex; align-items:flex-start; justify-content:space-between; gap:10px; }
+  .deadline{
+    font-size:19px; font-weight:900; letter-spacing:-.02em; line-height:1.2;
+  }
+  .card.is-urgent .deadline{ color:var(--red); font-size:20px; }
+  .deadline small{ display:block; font-size:12px; font-weight:700; color:var(--muted); letter-spacing:0; margin-top:2px; }
+  .card.is-urgent .deadline small{ color:var(--red); opacity:.85; }
+
+  .status{
+    flex-shrink:0; font-size:11.5px; font-weight:800; padding:5px 8px; border-radius:999px; white-space:nowrap; line-height:1.2; margin-top:2px;
+  }
+  .status.red{ background:var(--red-bg); color:var(--red); border:1px solid var(--red-border); }
+  .status.green{ background:var(--green-bg); color:var(--green); }
+  .status.amber{ background:var(--amber-bg); color:var(--amber); }
+
+  .new-badge{
+    display:inline-flex; align-items:center; vertical-align:middle;
+    background:var(--red); color:#fff; font-size:11px; font-weight:900; letter-spacing:.08em;
+    padding:3px 7px; border-radius:999px; line-height:1; margin-right:7px;
+    box-shadow:0 1px 2px rgba(217,45,32,.35);
+  }
+  @media (prefers-color-scheme: dark){
+    .new-badge{ background:#f04438; color:#fff; }
+  }
+  .product .new-badge{ margin-top:-2px; }
+
+  .product{
+    margin:10px 0 0; font-size:16.5px; font-weight:800; line-height:1.35; letter-spacing:-.01em; word-break:break-word;
+  }
+  .store{
+    margin-top:4px; font-size:14px; color:var(--muted); font-weight:600; display:flex; align-items:center; gap:6px; flex-wrap:wrap;
+  }
+  .store::before{ content:""; width:6px; height:6px; border-radius:50%; background:var(--muted2); display:inline-block; }
+
+  .rights{
+    margin-top:10px; display:inline-flex; align-items:flex-start; gap:6px;
+    background:var(--surface-2); border:1px solid var(--border); border-radius:8px;
+    padding:6px 8px; font-size:13px; font-weight:600; line-height:1.4; color:var(--text);
+  }
+  .rights span:first-child{ color:var(--muted); font-size:11px; font-weight:800; letter-spacing:.06em; padding-top:1px; white-space:nowrap; }
+
+  .actions{ margin-top:12px; }
+  .open-btn{
+    display:flex; align-items:center; justify-content:center; gap:8px; width:100%;
+    text-decoration:none; font-weight:800; font-size:14.5px; padding:12px 14px; border-radius:10px;
+    background:var(--text); color:var(--bg); min-height:48px;
+  }
+  @media (prefers-color-scheme: dark){ .open-btn{ background:#f2f4f7; color:#101828; } }
+  .card[data-kind="pokeca"] .open-btn{ background:#fff1f0; color:#b42318; border:1px solid var(--red-border); }
+  .card[data-kind="onepiece"] .open-btn{ background:#ecfeff; color:#0e7490; border:1px solid #a5f3fc; }
+  .card[data-kind="gacha"] .open-btn{ background:#f5f3ff; color:#6d28d9; border:1px solid #ddd6fe; }
+  .card[data-kind="results"] .open-btn{ background:#fffbeb; color:#92400e; border:1px solid #fde68a; }
+  .card.is-today-result{ box-shadow:0 0 0 1px #fde68a, var(--shadow); }
+  .card.is-today-result::before{ content:""; width:4px; background:#f59e0b; flex-shrink:0; }
+  .card.is-today-result .deadline{ color:#b45309; }
+  @media (prefers-color-scheme: dark){
+    .card[data-kind="pokeca"] .open-btn{ background:#2a1614; color:#fda29b; }
+    .card[data-kind="onepiece"] .open-btn{ background:#082f3a; color:#67e8f9; border-color:#155e75; }
+    .card[data-kind="gacha"] .open-btn{ background:#2e1065; color:#c4b5fd; border-color:#5b21b6; }
+    .card[data-kind="results"] .open-btn{ background:#2e2106; color:#fcd34d; border-color:#92400e; }
+    .card.is-today-result .deadline{ color:#fdb022; }
+  }
+  .open-btn:active{ transform:scale(.99); }
+
+  .no-link{
+    margin-top:10px; font-size:12px; color:var(--muted2); font-weight:600;
+  }
+  .actions-stack{ display:flex; flex-direction:column; gap:8px; }
+  .unconf-list{ margin-top:10px; display:flex; flex-direction:column; gap:5px; }
+  .unconf{ font-size:13px; font-weight:600; color:var(--muted); display:flex; align-items:center; gap:7px; flex-wrap:wrap; }
+  .unconf-tag{
+    font-size:11px; font-weight:800; background:var(--amber-bg); color:var(--amber);
+    padding:2px 7px; border-radius:999px; line-height:1.3; white-space:nowrap;
+  }
+
+  /* 応募済みチェック */
+  .row-badges{ display:flex; flex-direction:column; align-items:flex-end; gap:5px; flex-shrink:0; }
+  .row-badges .status{ margin-top:0; }
+  .applied-badge{ display:none; }
+  .card.is-applied .applied-badge{ display:inline-flex; }
+  .check-row{ margin-top:12px; }
+  .check-btn{
+    display:flex; align-items:center; gap:10px; width:100%; min-height:52px;
+    background:var(--surface-2); border:1.5px solid var(--border); border-radius:10px;
+    padding:10px 12px; cursor:pointer; font:inherit; font-size:15px; font-weight:800; color:var(--muted);
+    text-align:left; -webkit-tap-highlight-color:transparent;
+  }
+  .check-btn:active{ transform:scale(.99); }
+  .check-box{
+    width:27px; height:27px; flex-shrink:0; border-radius:8px; border:2px solid var(--muted2);
+    background:var(--surface); color:#fff; display:flex; align-items:center; justify-content:center;
+  }
+  .check-box svg{ opacity:0; }
+  .card.is-applied{ background:var(--surface-2); box-shadow:var(--shadow); }
+  .card.is-applied.is-urgent::before{ background:var(--muted2); }
+  .card.is-applied .deadline,
+  .card.is-applied .product,
+  .card.is-applied .store,
+  .card.is-applied .rights,
+  .card.is-applied .actions,
+  .card.is-applied .no-link,
+  .card.is-applied .unconf-list{ opacity:.45; }
+  .card.is-applied .check-btn{ background:var(--green-bg); border-color:var(--green); color:var(--green); }
+  .card.is-applied .check-box{ background:var(--green); border-color:var(--green); }
+  .card.is-applied .check-box svg{ opacity:1; }
+
+  .section-note{
+    margin:18px 2px 0; font-size:12.5px; color:var(--muted); line-height:1.7;
+    background:var(--surface); border:1px dashed var(--border); border-radius:12px; padding:12px 14px;
+  }
+  .footer{
+    margin-top:16px; text-align:center; font-size:12px; color:var(--muted2); line-height:1.6; padding:0 8px;
+  }
+  .empty{ text-align:center; padding:32px 16px; color:var(--muted); font-weight:600; background:var(--surface); border:1px solid var(--border); border-radius:16px; }
+  .hidden{ display:none !important; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="top-row">
+      <div>
+        <div class="date-label">2026年12月10日（木）時点 ・ 締切順</div>
+        <h1>抽選リスト</h1>
+        <div class="intro-note">
+          <p>締切が近い順に並んだカード一覧です。</p>
+          <p><span class="check-dot" aria-hidden="true"><svg width="11" height="11" viewBox="0 0 16 16" focusable="false"><path d="M3 8.6 6.4 12 13 4.4" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span>「応募済み」チェックはGoogleスプレッドシートに保存されます（個人用リンクで開いた場合）。チェックはこの端末にも控えが残ります。</span></p>
+          <p id="storageWarn" class="storage-warn hidden">この開き方ではチェックを保存できません。Safariで直接開くと保存できます。</p>
+        </div>
+      </div>
+      <div class="today-pill" id="todayPill">本日締切 5件<small>TODAY</small></div>
+    </div>
+
+    <div class="stats" id="stats">
+      <div class="stat"><b id="statTotal">31</b><span>全件数</span></div>
+      <div class="stat urgent"><b id="statToday">5</b><span>本日締切</span></div>
+      <div class="stat"><b id="statOpen">28</b><span>受付中</span></div>
+    </div>
+  </header>
+
+  <div class="tabs-wrap">
+    <div class="tabs" role="tablist" aria-label="カテゴリ切り替え">
+      <button class="tab-btn" data-tab="pokeca" role="tab" aria-selected="true" id="tab-pokeca">ポケカ <span class="count" id="count-pokeca">18件</span></button>
+      <button class="tab-btn" data-tab="onepiece" role="tab" aria-selected="false" id="tab-onepiece">ワンピース <span class="count" id="count-onepiece">13件</span></button>
+      <button class="tab-btn" data-tab="gacha" role="tab" aria-selected="false" id="tab-gacha">ガチャ <span class="count" id="count-gacha">0件</span></button>
+      <button class="tab-btn" data-tab="results" role="tab" aria-selected="false" id="tab-results">結果待ち <span class="count" id="count-results">18件</span></button>
+    </div>
+  </div>
+
+  <div class="list-head">
+    <h2 id="listTitle">ポケカ — 締切が近い順</h2>
+    <span id="listMeta">締切順に表示中</span>
+  </div>
+
+  <main>
+    <div class="list" id="list"></div>
+    <div class="empty hidden" id="empty">表示する抽選がありません</div>
+
+    <p class="section-note">
+      <strong>使い方：</strong> カードの商品名ボタンから各抽選ページへ移動できます。同じ店舗で締切・条件が共通のものは、1つのカードに商品ごとのボタンを並べています（締切や条件が異なるものは商品ごとに分けています）。リンクがないものは店頭・アプリ内・X告知のみの抽選です。「未確認」の権利はカードに表示していません。カード下の「応募済み」をタップするとチェックが付き、この端末に保存されます（再読み込みしても残ります）。<br>
+      <strong>結果待ち：</strong> ポケカ・ワンピース・ガチャを分けず、発表日時が近い順に並べています。発表日時を過ぎたものから順次外れます。
+    </p>
+    <p class="footer">データ：2026-12-10 時点の調査結果 ・ 店舗抽選は関西、通販は全国が対象（ポケカ）</p>
+  </main>
+</div>
+
+<script>
+const DATA = {"pokeca":[{"deadline":"2026-12-10 20:00","store":"ジョーシン（対象店舗）","product":"30th CELEBRATION（パック）","status":"🔴受付中（本日締切）","url":null,"rights":"アプリ＋ゴールドランク以上"},{"deadline":"2026-12-10 22:00","store":"イーフォーラム河内長野店","product":"イーフォーラム河内長野店","status":"🔴受付中（本日締切）","url":null,"rights":"店頭配布の抽選券が必要","unconfirmed":["ムニキスゼロ","ストームエメラルダ"]},{"deadline":"2026-12-11 22:00","store":"古本市場 名谷店","product":"30th CELEBRATION BOX","status":"🟢受付中","url":"https://livepocket.jp/e/qfjql","rights":"LivePocket会員／店頭受取"},{"deadline":"2026-12-11 23:59","store":"ドラゴンスター通販","product":"ニンジャスピナー","status":"🟢受付中","url":"https://dorasuta.membercard.jp/lottery","rights":"メンバーサービス会員"},{"deadline":"2026-12-11 23:59","store":"DMMマイカ","product":"ポケモンカード151 BOX（訳あり品）","status":"🟢受付中","url":null,"rights":"会員登録"},{"deadline":"2026-12-13 23:00","store":"しまむら","product":"しまむら","status":"🟢受付中","url":null,"rights":"アプリ＋応募券（ポイント）","unconfirmed":[{"name":"30th CELEBRATION","tag":"未確認（アプリ内）"},{"name":"ハドウシーカー","tag":"未確認（アプリ内）"},{"name":"ストームエメラルダ","tag":"未確認（アプリ内）"},{"name":"ニンジャスピナー","tag":"未確認（アプリ内）"},{"name":"ムニキスゼロ","tag":"未確認（アプリ内）"}]},{"deadline":"2026-12-13 23:59","store":"福福トレカ 通販店","product":"ブラックボルト BOX","status":"🟢受付中","url":"https://pokemon.fukufukutoreka.com/lottery/34","rights":"会員＋購入履歴1回以上"},{"deadline":"2026-12-13 23:59","store":"トレカショップ「DANDAN」BASE店","product":"30th CELEBRATION","status":"🟢受付中","url":"https://gamesearch.base.ec/items/168081446","rights":"購入履歴3,300円以上"},{"deadline":"2026-12-13 23:59","store":"イトーヨーカドー あべの店（大阪）","product":"30th CELEBRATION／ストームエメラルダ（再販分）","status":"⏳受付前（12/11 10:00開始）","url":"https://livepocket.jp/e/gk4vuvavuy","rights":"LivePocket会員"},{"deadline":"2026-12-13 23:59","store":"N Card LOOP なんば店","product":"MEGAドリームex","status":"🟢受付中","url":null,"rights":"店頭応募／定価5,500円"},{"deadline":"2026-12-14 09:59","store":"楽天ブックス","product":"楽天ブックス","status":"⏳受付前（12/11 10:00開始）","url":null,"rights":"楽天会員","links":[{"label":"30th CELEBRATION","url":"https://books.rakuten.co.jp/rb/18595282/"},{"label":"ハドウシーカー","url":"https://books.rakuten.co.jp/rb/18664603/"},{"label":"ストームエメラルダ","url":"https://books.rakuten.co.jp/rb/18537078/"},{"label":"ニンジャスピナー","url":"https://books.rakuten.co.jp/rb/18460920/"},{"label":"ムニキスゼロ","url":"https://books.rakuten.co.jp/rb/18401985/"},{"label":"30th CELEBRATION カードセット 9種","url":"https://books.rakuten.co.jp/rb/18595457/"},{"label":"スペシャルデッキセットMEGA","url":"https://books.rakuten.co.jp/rb/18664602/"}]},{"deadline":"2026-12-20 23:59","store":"エディオンネットショップ","product":"エディオンネットショップ","status":"🟢受付中","url":null,"rights":"ネット購入履歴5,000円以上","links":[{"label":"スペシャルセット①（6BOX）","url":"https://edion-cp.com/edionnet01031"},{"label":"スペシャルセット②（6BOX）","url":"https://www.edion.com/category002.html?c_cd=001025145"}]},{"deadline":"2026-12-25 23:45","store":"Luruna Card（通販）","product":"プレミアムデッキセット エーフィ・ブラッキー","status":"🟢受付中","url":"https://card.luruna.jp/items/167125203","rights":"購入履歴＋レビュー必須"},{"deadline":"2026-12-30 23:45","store":"Luruna Card（通販）","product":"30th CELEBRATION BOX","status":"🟢受付中","url":"https://card.luruna.jp/items/167558822","rights":"購入履歴必須"},{"deadline":"2027-01-04 23:45","store":"Luruna Card（通販）","product":"インフェルノX BOX","status":"🟢受付中","url":"https://card.luruna.jp/items/168024472","rights":"購入履歴500円以上＋PAY IDフォロー"},{"deadline":"締切なし（招待制）","store":"Amazon","links":[{"label":"ハドウシーカー","url":"https://www.amazon.co.jp/dp/B0H4PQ6LR5"},{"label":"30th CELEBRATION","url":"https://www.amazon.co.jp/dp/B0GXCRBL5J"}],"product":"Amazon（招待制）","status":"🟢受付中（招待制）","unconfirmed":["その他BOX各種"],"url":null,"rights":"招待リクエスト制"},{"deadline":"終了日未定（招待制）","store":"Joshin webショップ","product":"ハドウシーカー 他","status":"🟢受付中（招待制）","url":null,"rights":"案内メール対象者のみ"},{"deadline":"予告なく終了","store":"ノジマオンライン","product":"ポケカ関連（シークレット販売会）","status":"🟢受付中（招待制）","url":"https://online.nojima.co.jp/contents/pokemon/index.html","rights":"会員＋エントリー制"}],"onepiece":[{"deadline":"2026-12-10 23:59","store":"ドラゴンスター通販","product":"ONE PIECE カードゲーム ブースターパック 受け継がれる意志【OP-13】（再販）","status":"🔴受付中（本日締切）","url":"https://dorasuta.membercard.jp/lottery","rights":"メンバーサービス会員","isNew":true},{"deadline":"2026-12-10 23:00","store":"プレミアムバンダイ","product":"OP-18 神の支配 BOX（2次）","status":"🔴受付中（本日締切）","url":"https://p-bandai.jp/item/item-1000262408/","rights":"プレバン会員"},{"deadline":"2026-12-10 23:59","store":"ザ・ビッグエクストラ（一部店舗）","product":"ST-37／ST-38 スタートデッキ","status":"🔴受付中（本日締切）","url":null,"rights":"iAEON会員／店頭受取（対象店舗はアプリで確認）"},{"deadline":"2026-12-10 23:59","store":"ファミマオンライン","product":"EB-06 EAST BLUE BOX","status":"🔴受付中（本日締切）","url":"https://famima-online.family.co.jp/item?itemCode=100164041879616010","rights":"メルマガ会員"},{"deadline":"2026-12-11 23:59","store":"竜のしっぽ各店","product":"ST-37／ST-38 スタートデッキ","status":"🟢受付中","url":"https://ryuunoshippo.membercard.jp/","rights":"モバイル会員／店頭受取"},{"deadline":"2026-12-13（時刻未確認）","store":"お宝創庫グループ","product":"ONE PIECE カードゲーム ブースターパック 世界最強の戦士【OP-17】（再販）","status":"🟢受付中","url":null,"rights":"アプリ会員＋店舗購入/買取履歴"},{"deadline":"2026-12-13（時刻未確認）","store":"お宝創庫グループ","product":"ONE PIECE カードゲーム エクストラブースター Heroines Edition vol.2【EB-05】（再販）","status":"🟢受付中","url":null,"rights":"アプリ会員＋店舗購入/買取履歴"},{"deadline":"2026-12-13 23:00","store":"古本市場・ふるいち","product":"ST-37／ST-38 スタートデッキ","status":"🟢受付中","url":"https://www.furu1.net/news/news_information/wpcg20261219","rights":"ふるいちアプリ会員／店頭受取"},{"deadline":"2026-12-13 23:59","store":"ONE PIECEカードゲーム 公式ショップ（関西：京都・大阪梅田・大阪心斎橋）","product":"EB-05 Heroines Edition vol.2 BOX 他","status":"🟢受付中","url":"https://parks2.bandainamco-am.co.jp/category/ECCL00000061/","rights":"1人1回・1店舗のみ／店頭受取"},{"deadline":"2026-12-14 09:59","store":"楽天ブックス","product":"楽天ブックス","status":"⏳受付前（12/11 10:00開始）","url":null,"rights":"楽天会員","links":[{"label":"EB-05 Heroines Edition vol.2","url":"https://books.rakuten.co.jp/rb/18771764/"},{"label":"OP-16 決戦の刻 BOX","url":"https://books.rakuten.co.jp/rb/18578900/"},{"label":"OP-17 世界最強の戦士 BOX","url":"https://books.rakuten.co.jp/rb/18669675/"},{"label":"OP-18 神の支配 BOX","url":"https://books.rakuten.co.jp/rb/18812865/"}]},{"deadline":"2026-12-14 22:00","store":"ミント沖縄店","product":"OP-17 世界最強の戦士 BOX","status":"🟢受付中","url":"https://forms.gle/hdG6eJd3dpn1mPG39","rights":"未確認"},{"deadline":"2026-12-14 23:00","store":"プレミアムバンダイ","product":"OP-16 決戦の刻 BOX","status":"🟢受付中","url":"https://p-bandai.jp/item/item-1000262353/","rights":"プレバン会員"},{"deadline":"2026-12-14 23:59","store":"ファミマオンライン","product":"OP-19 応答せよ、世界 BOX","status":"🟢受付中","url":"https://famima-online.family.co.jp/item?itemCode=100164041979699660","rights":"メルマガ会員"},{"deadline":"2026-12-16 23:00","store":"プレミアムバンダイ","product":"OP-17 世界最強の戦士 BOX（救済）","status":"🟢受付中","url":"https://p-bandai.jp/item/item-1000262399/","rights":"4次落選者のみ"},{"deadline":"2027-01-29 23:59","store":"カードショップLight","product":"EB-06 EAST BLUE BOX","status":"🟢受付中","url":"https://cardshop-light.com/","rights":"WEB抽選／条件未確認"},{"deadline":"締切なし（招待制）","links":[{"label":"OP-18 神の支配","url":"https://www.amazon.co.jp/dp/B0HFVPJF4Q"},{"label":"OP-19 応答せよ、世界","url":"https://www.amazon.co.jp/dp/B0HS6HQJSY"},{"label":"ST-37 スタートデッキ","url":"https://www.amazon.co.jp/dp/B0HN6SF9V1"},{"label":"ST-38 スタートデッキ","url":"https://www.amazon.co.jp/dp/B0HN6Q2STG"}],"product":"Amazon（招待制）","rights":"招待リクエスト制","status":"🟢受付中（招待制）","store":"Amazon","unconfirmed":["OP-16 決戦の刻","OP-17 世界最強の戦士","EB-05 Heroines Edition vol.2"],"url":null}],"gacha":[],"results":[{"announceMain":"12月9日以降","announceSub":"2026-12-09以降 発表","store":"ゲームプラザ元気 大津店","product":"ハドウシーカー","url":null,"note":"当選者のみメールで通知"},{"announceMain":"12月10日","announceSub":"2026-12-10 発表","store":"ホビーステーション","product":"ストームエメラルダ（再販）","url":"https://livepocket.jp/e/e9sf9","today":true},{"announceMain":"12月10日","announceSub":"2026-12-10 発表","store":"あみあみ","product":"あみあみ","url":null,"links":[{"label":"MEGA 拡張パック 30th CELEBRATION","url":"https://form.amiami.jp/draw20261204"},{"label":"MEGA 拡張パック ストームエメラルダ","url":"https://form.amiami.jp/draw20261204"},{"label":"MEGA 拡張パック ニンジャスピナー","url":"https://form.amiami.jp/draw20261204"},{"label":"MEGA 拡張パック メガシンフォニア","url":"https://form.amiami.jp/draw20261204"},{"label":"MEGA 拡張パック メガブレイブ","url":"https://form.amiami.jp/draw20261204"},{"label":"30th CELEBRATION カードセット 9種セット","url":"https://form.amiami.jp/draw20261204"}],"today":true},{"announceMain":"12月10日頃","announceSub":"2026-12-10頃 発表","store":"DMMマイカ","product":"MEGA 拡張パック 30th CELEBRATION","url":null,"today":true},{"announceMain":"12月11日","announceSub":"2026-12-11 発表","store":"ホビーステーション","product":"ニンジャスピナー（再販）","url":"https://livepocket.jp/e/65_8b"},{"announceMain":"12月11日（予定）","announceSub":"2026-12-11（予定）発表","store":"#C-pla 神戸マルイ店","product":"サンリオキャラクターズ 雪だるまふわふわめじるしアクセサリー","url":"https://livepocket.jp/e/grya6"},{"announceMain":"12月11日（予定）","announceSub":"2026-12-11（予定）発表","store":"#C-pla 三宮駅前店","product":"サンリオキャラクターズ 雪だるまふわふわめじるしアクセサリー","url":"https://livepocket.jp/e/7cfbb"},{"announceMain":"12月12日","announceSub":"2026-12-12 発表","store":"イエローサブマリン（関西各店）","product":"イエローサブマリン（関西各店）","url":null,"unconfirmed":["ニンジャスピナー","ストームエメラルダ"]},{"announceMain":"12月14日 12:00頃","announceSub":"2026-12-14 12:00頃 発表","store":"イオンスタイルオンライン","product":"イオンスタイルオンライン","url":null,"links":[{"label":"ハドウシーカー","url":"https://aeonretail.com/Page/k-lottery_pokemon_set.aspx"},{"label":"ムニキスゼロ","url":"https://aeonretail.com/Page/k-lottery_pokemon_set.aspx"},{"label":"ニンジャスピナー","url":"https://aeonretail.com/Page/k-lottery_pokemon_set.aspx"}]},{"announceMain":"12月16日 12:00頃","announceSub":"2026-12-16 12:00頃 発表","store":"ヤマダデンキ（再販分）","product":"ヤマダデンキ（再販分）","url":null,"unconfirmed":["ハドウシーカー","ストームエメラルダ／ムニキスゼロ／ニンジャスピナー"],"note":"アプリのみ（リンクなし）"},{"announceMain":"12月16日 15:00以降","announceSub":"2026-12-16 15:00以降 発表","store":"ポケモンセンターオンライン","product":"30th CELEBRATION BOX","url":"https://www.pokemoncenter-online.com/9900000008284.html"},{"announceMain":"12月16日 17:00以降","announceSub":"2026-12-16 17:00以降 発表","store":"ポケモンセンターオンライン","product":"プレミアムデッキセット エーフィ・ブラッキー","url":"https://www.pokemoncenter-online.com/lottery/landing-page.html"},{"announceMain":"12月17日 15:00以降","announceSub":"2026-12-17 15:00以降 発表","store":"ポケモンセンターオンライン","product":"30th FUTURISTIC BOX","url":"https://www.pokemoncenter-online.com/4521329463872.html"},{"announceMain":"12月17日","announceSub":"2026-12-17 発表","store":"ゲオ","product":"30th カードセット 9種セット","url":"https://geo-online.co.jp/news/792"},{"announceMain":"12月18日／12月24日","announceSub":"ネット分 12/18 ・ 店頭分 12/24 発表","store":"エディオン／トレカキャピタル","product":"ストームエメラルダ／ニンジャスピナー／ムニキスゼロ等（再販）","url":"https://www.edion.com/category002.html?c_cd=001025145"},{"announceMain":"12月23日 12:00頃","announceSub":"2026-12-23 12:00頃 発表","store":"ヤマダデンキ","product":"EB-05／OP-16／OP-17（いずれか1種1BOX）","url":null,"note":"アプリのみ（リンクなし）"},{"announceMain":"未確認","announceSub":"発表日時 未確認","store":"ゲームプラザ元気302（滋賀）","product":"OP-18 神の支配 BOX 第4回","url":null},{"announceMain":"随時","announceSub":"アプリ内お知らせで発表","store":"平和堂（滋賀・関西）","product":"メガブレイブ／メガシンフォニア等（再販）","url":null,"note":"アプリのみ（リンクなし）"}]};
+
+let currentTab = 'pokeca';
+// copy of the snapshot data used for rendering
+const state = {
+  pokeca: DATA.pokeca.map(x=>({...x})),
+  onepiece: DATA.onepiece.map(x=>({...x})),
+  gacha: DATA.gacha.map(x=>({...x})),
+  results: (DATA.results || []).map(x=>({...x}))
+};
+
+const listEl = document.getElementById('list');
+const emptyEl = document.getElementById('empty');
+const titleEl = document.getElementById('listTitle');
+const metaEl = document.getElementById('listMeta');
+
+function statusClass(status){
+  if(status.includes('🔴')) return 'red';
+  if(status.includes('⏳')) return 'amber';
+  return 'green';
+}
+function statusLabel(status){
+  return status.replace('🔴','').replace('🟢','').replace('⏳','').trim();
+}
+function isUrgent(item){
+  return item.status.includes('本日締切') || item.deadline.startsWith('2026-12-10');
+}
+function formatDeadline(d){
+  if(/^\d{4}-/.test(d)){
+    const parts = d.split(' ');
+    if(parts.length===2){
+      const datePart = parts[0].slice(5).replace('-','/');
+      const [m, day] = datePart.split('/');
+      const yr = parts[0].slice(0,4);
+      const main = yr==='2026' ? `${parseInt(m)}月${parseInt(day)}日 ${parts[1]}` : `${yr}年${parseInt(m)}月${parseInt(day)}日 ${parts[1]}`;
+      return { main: main, sub: `${parts[0]} 締切` };
+    } else {
+      const m = d.match(/\d{4}-(\d+)-(\d+)(.*)/);
+      if(m) return { main: `${parseInt(m[1])}月${parseInt(m[2])}日`, sub: d };
+    }
+  }
+  return { main: d, sub: '締切' };
+}
+
+// ===== 応募済みチェックの保存（この端末のみ・他の人には見えない） =====
+// 公開ページはアプリ内ブラウザや埋め込み表示で開かれることがあり、その環境では
+// localStorage への書き込みが拒否されたり、開き直したときに消えたりする場合がある。
+// そのため保存先を複数用意し、書けるもの全部に書き、読めるもの全部から復元する。
+// あわせて、タップ（ユーザー操作）のタイミングで Storage Access API の許可も求める。
+// カードのIDは「タブ（カテゴリ）＋店舗名＋商品名」から作る安定IDで、データ更新後も同じ抽選を指す。
+// タブを含めるのは、Amazonや楽天ブックスのように同じ店舗名・同じ商品名のカードが
+// 別タブにもあるためで、タブなしだと別カテゴリのチェックまで連動してしまう。
+const TAB_KEYS = ['pokeca','onepiece','gacha'];
+function appliedId(item, tab){ return (tab || currentTab) + '::' + item.store + '|' + item.product; }
+
+// 旧形式（タブなし）のIDで保存済みのチェックを、新形式へ移す。
+// 旧IDに一致するカードが複数タブにある場合は、付けたチェックが消えないよう
+// 一致する全タブ分を新形式で残す（不要な方はタップで外せる）。
+function migrateAppliedIds(){
+  let changed = false;
+  [...appliedSet].forEach(function(id){
+    if(TAB_KEYS.some(function(t){ return id.indexOf(t + '::') === 0; })) return;
+    const matches = [];
+    TAB_KEYS.forEach(function(tab){
+      state[tab].forEach(function(item){
+        if(item.store + '|' + item.product === id) matches.push(tab);
+      });
+    });
+    if(matches.length){
+      appliedSet.delete(id);
+      matches.forEach(function(tab){ appliedSet.add(tab + '::' + id); });
+      changed = true;
+    }
+  });
+  return changed;
+}
+
+const LS_KEY = 'chusen-applied-v2';
+const LS_PREFIX_OLD = 'chusen-applied:';
+const COOKIE_KEY = 'chusen_applied_v2';
+const appliedSet = new Set();
+let lsUsable = false;
+
+function lsRead(){
+  try{
+    const raw = localStorage.getItem(LS_KEY);
+    if(raw){ JSON.parse(raw).forEach(function(id){ appliedSet.add(id); }); }
+    // 旧形式（カードごとのキー）で保存済みの分は、新形式へ移して旧キーを消す
+    // （消さないと、チェックを外しても次回読み込みで旧キーから復活してしまう）
+    const legacyKeys = [];
+    for(let i=0;i<localStorage.length;i++){
+      const k = localStorage.key(i);
+      if(k && k.indexOf(LS_PREFIX_OLD)===0) legacyKeys.push(k);
+    }
+    let migrated = false;
+    legacyKeys.forEach(function(k){
+      if(localStorage.getItem(k)==='1'){ appliedSet.add(k.slice(LS_PREFIX_OLD.length)); migrated = true; }
+      try{ localStorage.removeItem(k); }catch(e){}
+    });
+    lsUsable = true;
+    if(migrated) lsWrite();
+  }catch(e){ lsUsable = false; }
+}
+function lsWrite(){
+  try{
+    localStorage.setItem(LS_KEY, JSON.stringify([...appliedSet]));
+    lsUsable = localStorage.getItem(LS_KEY) !== null;
+  }catch(e){ lsUsable = false; }
+  return lsUsable;
+}
+function cookieRead(){
+  try{
+    const m = document.cookie.match(new RegExp('(?:^|; )' + COOKIE_KEY + '=([^;]*)'));
+    if(m){ JSON.parse(decodeURIComponent(m[1])).forEach(function(id){ appliedSet.add(id); }); return true; }
+  }catch(e){}
+  return false;
+}
+function cookieWrite(){
+  try{
+    const v = encodeURIComponent(JSON.stringify([...appliedSet]));
+    const exp = new Date(Date.now() + 180*24*60*60*1000).toUTCString();
+    document.cookie = COOKIE_KEY + '=' + v + '; expires=' + exp + '; path=/; SameSite=Lax';
+    return document.cookie.indexOf(COOKIE_KEY + '=') !== -1;
+  }catch(e){ return false; }
+}
+
+// IndexedDB（localStorageが使えない環境向けの予備の保存先）
+let idbDb = null;
+function idbOpen(cb){
+  try{
+    if(!window.indexedDB){ cb(null); return; }
+    if(idbDb){ cb(idbDb); return; }
+    const req = indexedDB.open('chusen-applied', 1);
+    req.onupgradeneeded = function(){ req.result.createObjectStore('kv'); };
+    req.onsuccess = function(){ idbDb = req.result; cb(idbDb); };
+    req.onerror = function(){ cb(null); };
+  }catch(e){ cb(null); }
+}
+function idbRead(){
+  idbOpen(function(db){
+    if(!db) return;
+    try{
+      const req = db.transaction('kv','readonly').objectStore('kv').get('applied');
+      req.onsuccess = function(){
+        const arr = req.result;
+        if(Array.isArray(arr)){
+          let changed = false;
+          arr.forEach(function(id){ if(!appliedSet.has(id)){ appliedSet.add(id); changed = true; } });
+          if(migrateAppliedIds()) changed = true;
+          if(changed){ render(); persistApplied(); }
+        }
+      };
+    }catch(e){}
+  });
+}
+function idbWrite(){
+  idbOpen(function(db){
+    if(!db) return;
+    try{
+      const tx = db.transaction('kv','readwrite');
+      tx.objectStore('kv').put([...appliedSet], 'applied');
+      tx.oncomplete = function(){ setStorageWarn(false); };
+    }catch(e){}
+  });
+}
+
+function setStorageWarn(show){
+  const warn = document.getElementById('storageWarn');
+  if(warn) warn.classList.toggle('hidden', !show);
+}
+function persistApplied(useIdb){
+  const okLs = lsWrite();
+  const okCk = cookieWrite();
+  if(useIdb !== false) idbWrite();
+  if(okLs || okCk) setStorageWarn(false);
+  return okLs || okCk;
+}
+// この環境で端末保存が使えるか（書いて読み戻せるか）を実際に試す
+function storageTest(){
+  let ok = false;
+  try{
+    localStorage.setItem('chusen-test','1');
+    ok = localStorage.getItem('chusen-test') === '1';
+    localStorage.removeItem('chusen-test');
+  }catch(e){}
+  if(!ok){
+    try{
+      document.cookie = 'chusen_test=1; path=/; SameSite=Lax';
+      ok = document.cookie.indexOf('chusen_test=1') !== -1;
+      document.cookie = 'chusen_test=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/';
+    }catch(e){}
+  }
+  return ok;
+}
+// 埋め込み表示でストレージがブロックされている場合に、ユーザー操作の流れで許可を求める
+function requestStorage(){
+  try{
+    if(document.requestStorageAccess){
+      const p = document.requestStorageAccess();
+      if(p && p.then){
+        p.then(function(){ lsRead(); persistApplied(); }, function(){});
+      }
+    }
+  }catch(e){}
+}
+function loadApplied(item, tab){ return appliedSet.has(appliedId(item, tab)); }
+
+// ===== Google Apps Script 中継との連携（個人用リンクで開いた場合のみ） =====
+// 個人トークンがあれば、チェック状態をスプレッドシート側と同期する。
+// トークンがない場合は何も送らず、従来どおり端末ローカルの保存だけで動作する。
+const RELAY_ENDPOINT = 'https://script.google.com/macros/s/AKfycbwWDYu6wi7ZQrIpBaEYTLgzZWmyfj7Hye6FG9dWw9o026ldykBq9k4NQ4A1H3PHpEFDaA/exec';
+const RELAY_TAB_NAMES = { pokeca: 'ポケカ', onepiece: 'ワンピ', gacha: 'ガチャ' };
+let relayToken = null;
+
+function tokenFromUrlText(u){
+  if(!u) return null;
+  try{
+    const url = new URL(u);
+    const p = url.searchParams.get('p');
+    if(p) return p;
+    if(url.hash && url.hash.length > 1){
+      const hp = new URLSearchParams(url.hash.slice(1)).get('p');
+      if(hp) return hp;
+    }
+  }catch(e){}
+  return null;
+}
+function findRelayToken(){
+  // 1. 自分自身のURL
+  let t = tokenFromUrlText(location.href);
+  // 2. 親フレームのURL（取れなければ無視）
+  if(!t){
+    try{ t = tokenFromUrlText(window.parent.location.href); }catch(e){}
+  }
+  // 3. 参照元（document.referrer）のURL
+  if(!t) t = tokenFromUrlText(document.referrer);
+  // 4. この端末に保存済みのトークン
+  if(!t){
+    try{ t = localStorage.getItem('relayToken'); }catch(e){}
+  }
+  if(t){
+    relayToken = t;
+    // 見つかったトークンは端末に保存し、次回は素のリンクでも本人として扱う
+    try{ localStorage.setItem('relayToken', t); }catch(e){}
+  }
+  return relayToken;
+}
+
+// カードを構成する「店舗名|商品名」の候補（統合カードは構成商品すべて）
+function cardRelayKeys(item){
+  const keys = [item.store + '|' + item.product];
+  if(item.links) item.links.forEach(function(l){ keys.push(item.store + '|' + l.label); });
+  if(item.unconfirmed) item.unconfirmed.forEach(function(n){
+    keys.push(item.store + '|' + (typeof n === 'string' ? n : n.name));
+  });
+  return keys;
+}
+
+// 中継から現在のチェック状態をJSONPで取得し、表示に反映する。
+// 取得できなかった場合は何もせず、端末ローカルの状態のまま表示する（フォールバック）。
+function fetchRelayState(){
+  if(!relayToken) return;
+  let done = false;
+  const script = document.createElement('script');
+  function cleanup(){
+    if(done) return;
+    done = true;
+    try{ delete window.__relayListCb; }catch(e){ window.__relayListCb = undefined; }
+    if(script.parentNode) script.parentNode.removeChild(script);
+  }
+  window.__relayListCb = function(res){
+    try{
+      if(res && res.ok && res.checked){
+        TAB_KEYS.forEach(function(tab){
+          const arr = res.checked[RELAY_TAB_NAMES[tab]] || [];
+          const set = new Set(arr);
+          state[tab].forEach(function(item){
+            const id = appliedId(item, tab);
+            // 単品カードは「店舗名|商品名」、統合カードは構成商品のどれか1つでも
+            // 中継側の配列に含まれればチェック済みとする
+            const checked = cardRelayKeys(item).some(function(k){ return set.has(k); });
+            if(checked){ appliedSet.add(id); } else { appliedSet.delete(id); }
+          });
+        });
+        persistApplied(false);
+        render();
+      }
+    }catch(e){}
+    cleanup();
+  };
+  script.onerror = cleanup;
+  script.src = RELAY_ENDPOINT + '?mode=list&t=' + encodeURIComponent(relayToken) + '&callback=__relayListCb';
+  document.head.appendChild(script);
+  setTimeout(cleanup, 15000);
+}
+
+// チェックの切り替えを中継へ画像ビーコンで通知する（トークンがある場合のみ）
+function sendRelayBeacon(item, tab, on){
+  if(!relayToken) return;
+  try{
+    const img = new Image();
+    img.src = RELAY_ENDPOINT
+      + '?t=' + encodeURIComponent(relayToken)
+      + '&tab=' + encodeURIComponent(RELAY_TAB_NAMES[tab] || tab)
+      + '&store=' + encodeURIComponent(item.store)
+      + '&product=' + encodeURIComponent(item.product)
+      + '&state=' + (on ? 'on' : 'off');
+  }catch(e){}
+}
+
+function updateStats(){
+  const all = [...state.pokeca, ...state.onepiece, ...state.gacha];
+  const total = all.length;
+  const today = all.filter(isUrgent).length;
+  const open = all.filter(x=>x.status.includes('受付中')).length;
+  document.getElementById('statTotal').textContent = total;
+  document.getElementById('statToday').textContent = today;
+  document.getElementById('statOpen').textContent = open;
+  document.getElementById('todayPill').firstChild.textContent = `本日締切 ${today}件`;
+  document.getElementById('count-pokeca').textContent = `${state.pokeca.length}件`;
+  document.getElementById('count-onepiece').textContent = `${state.onepiece.length}件`;
+  document.getElementById('count-gacha').textContent = `${state.gacha.length}件`;
+  const rc = document.getElementById('count-results');
+  if(rc) rc.textContent = `${state.results.length}件`;
+  // meta for current tab
+  const cur = state[currentTab];
+  if(currentTab === 'results'){
+    metaEl.textContent = `全 ${cur.length}件 ・ 発表日時順`;
+    return;
+  }
+  const curToday = cur.filter(isUrgent).length;
+  metaEl.textContent = `全 ${cur.length}件` + (curToday? ` ・ 本日締切 ${curToday}件` : '');
+}
+
+function render(){
+  const items = state[currentTab];
+  if(currentTab === 'results'){ renderResults(items); return; }
+  titleEl.textContent = (currentTab==='pokeca' ? 'ポケカ' : currentTab==='onepiece' ? 'ワンピース' : 'ガチャ') + ' — 締切が近い順';
+  emptyEl.textContent = currentTab==='gacha' ? '受付中の抽選はありません' : '表示する抽選がありません';
+  listEl.innerHTML = '';
+  if(!items.length){ emptyEl.classList.remove('hidden'); updateStats(); return; }
+  emptyEl.classList.add('hidden');
+
+  items.forEach((item, idx)=>{
+    const urgent = isUrgent(item);
+    const applied = loadApplied(item, currentTab);
+    const dl = formatDeadline(item.deadline);
+    const card = document.createElement('article');
+    card.className = 'card' + (urgent ? ' is-urgent' : '') + (applied ? ' is-applied' : '');
+    card.dataset.kind = currentTab;
+    card.dataset.idx = idx;
+
+    const rightsHtml = (item.rights && item.rights !== '未確認')
+      ? `<div class="rights"><span>権利</span><span>${escapeHtml(item.rights)}</span></div>` : '';
+
+    let actionHtml;
+    if(item.links && item.links.length){
+      const btns = item.links.map(l=>`<a class="open-btn" href="${l.url}" target="_blank" rel="noopener noreferrer">${escapeHtml(l.label)} <span aria-hidden="true">↗</span></a>`).join('');
+      const unc = unconfListHtml(item.unconfirmed);
+      actionHtml = `<div class="actions actions-stack">${btns}</div>` + (unc ? `<div class="unconf-list">${unc}</div>` : '');
+    } else if(item.url){
+      actionHtml = `<div class="actions"><a class="open-btn" href="${item.url}" target="_blank" rel="noopener noreferrer">応募する <span aria-hidden="true">↗</span></a></div>`;
+    } else {
+      const unc = unconfListHtml(item.unconfirmed);
+      actionHtml = `<div class="no-link">リンクなし（店頭・アプリ・告知のみ）</div>` + (unc ? `<div class="unconf-list">${unc}</div>` : '');
+    }
+
+    const isDated = /^\d{4}-/.test(item.deadline);
+    const subText = isDated ? (item.deadline.includes('（') ? item.deadline : item.deadline + ' まで') : '';
+    const smallHtml = subText ? `<small>${escapeHtml(subText)}</small>` : '';
+
+    card.innerHTML = `
+      <div class="card-body">
+        <div class="deadline-row">
+          <div class="deadline">${escapeHtml(dl.main)}${smallHtml}</div>
+          <div class="row-badges">
+            <span class="status green applied-badge">応募済み</span>
+            <span class="status ${statusClass(item.status)}">${escapeHtml(statusLabel(item.status))}</span>
+          </div>
+        </div>
+        <div class="product">${item.isNew ? '<span class="new-badge" aria-label="新着">NEW</span>' : ''}${escapeHtml(item.product)}</div>
+        <div class="store">${escapeHtml(item.store)}</div>
+        ${rightsHtml}
+        ${actionHtml}
+        <div class="check-row">
+          <button type="button" class="check-btn" aria-pressed="${applied ? 'true' : 'false'}">
+            <span class="check-box"><svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3 8.6 6.4 12 13 4.4" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+            <span>応募済み</span>
+          </button>
+        </div>
+      </div>
+    `;
+    listEl.appendChild(card);
+  });
+
+  updateStats();
+}
+
+function renderResults(items){
+  // 結果待ちカードには「応募済み」チェック行を生成しない（チェックは受付中タブ専用）
+  titleEl.textContent = '結果待ち — 発表が近い順';
+  emptyEl.textContent = '現在、結果待ちはありません';
+  listEl.innerHTML = '';
+  if(!items.length){ emptyEl.classList.remove('hidden'); updateStats(); return; }
+  emptyEl.classList.add('hidden');
+
+  items.forEach((item)=>{
+    const card = document.createElement('article');
+    card.className = 'card' + (item.today ? ' is-today-result' : '');
+    card.dataset.kind = 'results';
+
+    let actionHtml;
+    if((item.links && item.links.length) || (item.unconfirmed && item.unconfirmed.length)){
+      const btns = (item.links || []).map(l=>`<a class="open-btn" href="${l.url}" target="_blank" rel="noopener noreferrer">${escapeHtml(l.label)} <span aria-hidden="true">↗</span></a>`).join('');
+      const unc = unconfListHtml(item.unconfirmed);
+      actionHtml = (btns ? `<div class="actions actions-stack">${btns}</div>` : '')
+        + (unc ? `<div class="unconf-list">${unc}</div>` : '')
+        + (item.note ? `<div class="no-link">${escapeHtml(item.note)}</div>` : '');
+    } else if(item.url){
+      actionHtml = `<div class="actions"><a class="open-btn" href="${item.url}" target="_blank" rel="noopener noreferrer">応募する <span aria-hidden="true">↗</span></a></div>`;
+    } else {
+      actionHtml = `<div class="no-link">${escapeHtml(item.note || 'リンクなし')}</div>`;
+    }
+
+    card.innerHTML = `
+      <div class="card-body">
+        <div class="deadline-row">
+          <div class="deadline">発表：${escapeHtml(item.announceMain)}<small>${escapeHtml(item.announceSub)}</small></div>
+          <span class="status amber">結果待ち</span>
+        </div>
+        <div class="product">${escapeHtml(item.product)}</div>
+        <div class="store">${escapeHtml(item.store)}</div>
+        ${actionHtml}
+      </div>
+    `;
+    listEl.appendChild(card);
+  });
+
+  updateStats();
+}
+
+function escapeHtml(s){
+  return String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function unconfListHtml(list){
+  return (list || []).map(n=>{
+    const nm = typeof n === 'string' ? n : n.name;
+    const tg = typeof n === 'string' ? '未確認' : (n.tag || '未確認');
+    return `<div class="unconf">${escapeHtml(nm)}<span class="unconf-tag">${escapeHtml(tg)}</span></div>`;
+  }).join('');
+}
+
+// Tabs
+document.querySelectorAll('.tab-btn').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    currentTab = btn.dataset.tab;
+    document.querySelectorAll('.tab-btn').forEach(b=> b.setAttribute('aria-selected', b===btn ? 'true':'false'));
+    render();
+    window.scrollTo({top:0, behavior:'smooth'});
+  });
+});
+
+// 応募済みチェックの切り替え（結果待ちタブにはチェックなし）
+listEl.addEventListener('click', (e)=>{
+  const btn = e.target.closest('.check-btn');
+  if(!btn) return;
+  const card = btn.closest('.card');
+  if(!card || currentTab === 'results') return;
+  const item = state[currentTab][Number(card.dataset.idx)];
+  if(!item) return;
+  requestStorage();
+  const on = !card.classList.contains('is-applied');
+  card.classList.toggle('is-applied', on);
+  btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+  const id = appliedId(item, currentTab);
+  if(on){ appliedSet.add(id); } else { appliedSet.delete(id); }
+  const saved = persistApplied();
+  sendRelayBeacon(item, currentTab, on);
+  if(!saved){
+    // どの保存先にも書けなかった場合は、消えてしまう前にその場で知らせる
+    setStorageWarn(true);
+  }
+});
+
+// 保存済みチェックの復元：読める保存先すべてから集めてから描画する
+lsRead();
+cookieRead();
+if(migrateAppliedIds()) persistApplied(false);
+render();
+idbRead();
+// 個人トークンがあれば中継からチェック状態を取得して表示に反映する
+findRelayToken();
+fetchRelayState();
+if(!lsUsable && !storageTest()){
+  // この時点で書ける保存先がない場合のみ注意を表示（IndexedDBで書ければタップ時に消える）
+  setStorageWarn(true);
+}
+// 別タブ・別画面で付けたチェックや、許可後に読めるようになった分を取り込む
+window.addEventListener('pageshow', function(){
+  const before = JSON.stringify([...appliedSet].sort());
+  lsRead();
+  cookieRead();
+  if(migrateAppliedIds()) persistApplied(false);
+  if(JSON.stringify([...appliedSet].sort()) !== before) render();
+});
+</script>
+</body>
+</html>
