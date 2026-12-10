@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>買取表アーカイブ</title>
+<style>
+  body { font-family: -apple-system, "Hiragino Sans", sans-serif; margin: 0; padding: 16px; background: #f6f7f9; color: #1c1e21; }
+  h1 { font-size: 20px; margin: 4px 0 12px; }
+  .filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+  .filter { border: 1px solid #c9ced6; background: #fff; border-radius: 999px; padding: 6px 14px; font-size: 14px; cursor: pointer; }
+  .filter.active { background: #0f766e; color: #fff; border-color: #0f766e; }
+  .entry { background: #fff; border-radius: 12px; padding: 14px; margin-bottom: 16px; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+  .entry h2 { font-size: 16px; margin: 0 0 4px; }
+  .entry .shop { margin-left: 10px; font-size: 13px; color: #0f766e; font-weight: 600; }
+  .entry .title { margin: 0 0 10px; font-size: 14px; color: #444; }
+  .imgs { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+  .imgs img { width: 100%; border-radius: 8px; display: block; }
+  .note, .src { font-size: 12px; color: #777; margin: 8px 0 0; }
+  .src a { color: #0f766e; }
+  .empty { color: #777; }
+</style>
+</head>
+<body>
+<h1>買取表アーカイブ（日付順）</h1>
+<div class="filters"><button class="filter active" data-filter="">すべて</button><button class="filter" data-filter="カードショップトレゾウ 三宮店">カードショップトレゾウ 三宮店</button></div>
+<section class="entry" data-shop="カードショップトレゾウ 三宮店"><h2>2026-12-10<span class="shop">カードショップトレゾウ 三宮店</span></h2><p class="title">旧裏保証買取ポスター（ひかるミュウ／旧裏御三家・キラ／デュエマ旧枠）</p><div class="imgs"><a href="images/torezou/2026-12-10/torezou_HZJlEwYasAAkBr6.jpg" target="_blank" rel="noopener"><img src="images/torezou/2026-12-10/torezou_HZJlEwYasAAkBr6.jpg" loading="lazy" alt="旧裏保証買取ポスター（ひかるミュウ／旧裏御三家・キラ／デュエマ旧枠）"></a><a href="images/torezou/2026-12-10/torezou_HZJlEwMaUAA3DwN.jpg" target="_blank" rel="noopener"><img src="images/torezou/2026-12-10/torezou_HZJlEwMaUAA3DwN.jpg" loading="lazy" alt="旧裏保証買取ポスター（ひかるミュウ／旧裏御三家・キラ／デュエマ旧枠）"></a><a href="images/torezou/2026-12-10/torezou_HZJlEwQb0AA3zSB.jpg" target="_blank" rel="noopener"><img src="images/torezou/2026-12-10/torezou_HZJlEwQb0AA3zSB.jpg" loading="lazy" alt="旧裏保証買取ポスター（ひかるミュウ／旧裏御三家・キラ／デュエマ旧枠）"></a></div><p class="note">投稿日は未確認（2026-12-10時点で最新投稿群に含まれていた再投稿）</p><p class="src"><a href="https://x.com/torezou1220" target="_blank" rel="noopener">出典（X）</a></p></section>
+<script>
+document.querySelectorAll('.filter').forEach(function (btn) {
+  btn.addEventListener('click', function () {
+    document.querySelectorAll('.filter').forEach(function (b) { b.classList.remove('active'); });
+    btn.classList.add('active');
+    var f = btn.getAttribute('data-filter');
+    document.querySelectorAll('.entry').forEach(function (el) {
+      el.style.display = (!f || el.getAttribute('data-shop') === f) ? '' : 'none';
+    });
+  });
+});
+</script>
+</body>
+</html>
