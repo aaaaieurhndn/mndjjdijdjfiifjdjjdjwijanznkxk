@@ -143,6 +143,24 @@
     .tab-btn .count{ font-size:10.5px; padding:2px 4px; }
   }
 
+  .filter-row{
+    display:flex; align-items:center; justify-content:flex-end; gap:10px; margin-top:10px; padding:0 2px;
+  }
+  .filter-label{ font-size:13.5px; font-weight:700; color:var(--muted); }
+  .switch{
+    width:52px; height:32px; min-height:32px; border-radius:999px; border:1px solid var(--border);
+    background:var(--surface-2); position:relative; cursor:pointer; padding:0; flex-shrink:0;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .switch-knob{
+    position:absolute; top:50%; left:3px; transform:translateY(-50%); width:24px; height:24px;
+    border-radius:50%; background:var(--surface); border:1px solid var(--border); box-shadow:var(--shadow);
+    transition:left .18s ease, background-color .18s ease;
+  }
+  .switch.is-on{ background:var(--green); border-color:var(--green); }
+  .switch.is-on .switch-knob{ left:23px; background:#fff; border-color:transparent; }
+  @media (prefers-reduced-motion: reduce){ .switch-knob{ transition:none; } }
+
   .list-head{
     display:flex; align-items:center; justify-content:space-between; gap:10px; margin:6px 2px 10px;
   }
@@ -313,6 +331,10 @@
       <button class="tab-btn" data-tab="gacha" role="tab" aria-selected="false" id="tab-gacha">ガチャ <span class="count" id="count-gacha">0件</span></button>
       <button class="tab-btn" data-tab="results" role="tab" aria-selected="false" id="tab-results">結果待ち <span class="count" id="count-results">18件</span></button>
     </div>
+    <div class="filter-row">
+      <span class="filter-label" id="hideAppliedLabel">応募済みを隠す</span>
+      <button type="button" class="switch" id="hideAppliedSwitch" role="switch" aria-checked="false" aria-labelledby="hideAppliedLabel"><span class="switch-knob"></span></button>
+    </div>
   </div>
 
   <div class="list-head">
@@ -325,7 +347,7 @@
     <div class="empty hidden" id="empty">表示する抽選がありません</div>
 
     <p class="section-note">
-      <strong>使い方：</strong> カードの商品名ボタンから各抽選ページへ移動できます。同じ店舗で締切・条件が共通のものは、1つのカードに商品ごとのボタンを並べています（締切や条件が異なるものは商品ごとに分けています）。リンクがないものは店頭・アプリ内・X告知のみの抽選です。「未確認」の権利はカードに表示していません。カード下の「応募済み」をタップするとチェックが付き、この端末に保存されます（再読み込みしても残ります）。<br>
+      <strong>使い方：</strong> カードの商品名ボタンから各抽選ページへ移動できます。同じ店舗で締切・条件が共通のものは、1つのカードに商品ごとのボタンを並べています（締切や条件が異なるものは商品ごとに分けています）。リンクがないものは店頭・アプリ内・X告知のみの抽選です。「未確認」の権利はカードに表示していません。カード下の「応募済み」をタップするとチェックが付き、この端末に保存されます（再読み込みしても残ります）。上部の「応募済みを隠す」をONにすると、チェック済みのカードが一覧から隠れます（複数の商品がまとまったカードは、すべての商品がチェック済みのときだけ隠れます）。スイッチの状態もこの端末に保存されます。<br>
       <strong>結果待ち：</strong> ポケカ・ワンピース・ガチャを分けず、発表日時が近い順に並べています。発表日時を過ぎたものから順次外れます。
     </p>
     <p class="footer">データ：2026-12-10 時点の調査結果 ・ 店舗抽選は関西、通販は全国が対象（ポケカ）</p>
@@ -414,6 +436,46 @@ const LS_KEY = 'chusen-applied-v2';
 const LS_PREFIX_OLD = 'chusen-applied:';
 const COOKIE_KEY = 'chusen_applied_v2';
 const appliedSet = new Set();
+
+// 商品単位のチェック状態（「タブ::店舗名|商品名」）。
+// 統合カードを「含まれる全商品がチェック済みのときだけ隠す」判定に使う。
+// カード単位の appliedSet とは別に、localStorage へ保存する。
+const keyChecked = new Set();
+const KEYS_LS = 'chusen-applied-keys-v1';
+function keysLoad(){
+  let found = false;
+  try{
+    const raw = localStorage.getItem(KEYS_LS);
+    if(raw !== null){ found = true; JSON.parse(raw).forEach(function(k){ keyChecked.add(k); }); }
+  }catch(e){}
+  return found;
+}
+function keysSave(){
+  try{ localStorage.setItem(KEYS_LS, JSON.stringify([...keyChecked])); }catch(e){}
+}
+// 商品単位のチェック状態（keyChecked）は、中継から取得した商品単位のデータと、
+// ユーザーがその場でタップした操作だけで更新する。
+// カード単位のチェック状態（appliedSet）から構成商品すべてへ展開してはいけない：
+// 中継側で一部商品だけチェック済みの統合カードまで全商品チェック済み扱いになり、
+// 「応募済みを隠す」で誤って隠れてしまうため。
+
+// 「応募済みを隠す」スイッチの状態（端末に保存し、次回も維持する。初期値はOFF）
+let hideApplied = false;
+const HIDE_LS = 'chusen-hide-applied';
+function loadHideApplied(){
+  try{ if(localStorage.getItem(HIDE_LS) === '1') hideApplied = true; }catch(e){}
+  if(!hideApplied){
+    try{ if(/(?:^|; )chusen_hide_applied=1(?:;|$)/.test(document.cookie)) hideApplied = true; }catch(e){}
+  }
+}
+function saveHideApplied(){
+  try{ localStorage.setItem(HIDE_LS, hideApplied ? '1' : '0'); }catch(e){}
+  try{
+    const exp = new Date(Date.now() + 180*24*60*60*1000).toUTCString();
+    document.cookie = 'chusen_hide_applied=' + (hideApplied ? '1' : '0') + '; expires=' + exp + '; path=/; SameSite=Lax';
+  }catch(e){}
+}
+
 let lsUsable = false;
 
 function lsRead(){
@@ -475,7 +537,8 @@ function idbRead(){
   idbOpen(function(db){
     if(!db) return;
     try{
-      const req = db.transaction('kv','readonly').objectStore('kv').get('applied');
+      const store = db.transaction('kv','readonly').objectStore('kv');
+      const req = store.get('applied');
       req.onsuccess = function(){
         const arr = req.result;
         if(Array.isArray(arr)){
@@ -483,6 +546,17 @@ function idbRead(){
           arr.forEach(function(id){ if(!appliedSet.has(id)){ appliedSet.add(id); changed = true; } });
           if(migrateAppliedIds()) changed = true;
           if(changed){ render(); persistApplied(); }
+        }
+      };
+      // 商品単位のチェック状態も、保存済みのものをそのまま復元する
+      // （カード単位の状態から展開はしない）
+      const kreq = store.get('keys');
+      kreq.onsuccess = function(){
+        const arr = kreq.result;
+        if(Array.isArray(arr)){
+          let changed = false;
+          arr.forEach(function(k){ if(!keyChecked.has(k)){ keyChecked.add(k); changed = true; } });
+          if(changed){ keysSave(); render(); }
         }
       };
     }catch(e){}
@@ -494,6 +568,7 @@ function idbWrite(){
     try{
       const tx = db.transaction('kv','readwrite');
       tx.objectStore('kv').put([...appliedSet], 'applied');
+      tx.objectStore('kv').put([...keyChecked], 'keys');
       tx.oncomplete = function(){ setStorageWarn(false); };
     }catch(e){}
   });
@@ -506,6 +581,7 @@ function setStorageWarn(show){
 function persistApplied(useIdb){
   const okLs = lsWrite();
   const okCk = cookieWrite();
+  keysSave();
   if(useIdb !== false) idbWrite();
   if(okLs || okCk) setStorageWarn(false);
   return okLs || okCk;
@@ -591,6 +667,25 @@ function cardRelayKeys(item){
   return keys;
 }
 
+// カードを構成する商品のキー（隠す判定用）。
+// リンク商品と未確認商品のすべてを構成商品とし、どちらも無い単品カードは
+// カード自体の商品名を使う（統合カードの見出し用の商品名そのものは判定に含めない）。
+function cardProductKeys(item){
+  const keys = [];
+  if(item.links) item.links.forEach(function(l){ keys.push(item.store + '|' + l.label); });
+  if(item.unconfirmed) item.unconfirmed.forEach(function(n){
+    keys.push(item.store + '|' + (typeof n === 'string' ? n : n.name));
+  });
+  if(!keys.length) keys.push(item.store + '|' + item.product);
+  return keys;
+}
+
+// カードの構成商品がすべてチェック済みかどうか（「応募済みを隠す」の非表示判定）
+function isFullyApplied(item, tab){
+  const keys = cardProductKeys(item);
+  return keys.length > 0 && keys.every(function(k){ return keyChecked.has(tab + '::' + k); });
+}
+
 // 中継から現在のチェック状態をJSONPで取得し、表示に反映する。
 // 取得できなかった場合は何もせず、端末ローカルの状態のまま表示する（フォールバック）。
 function fetchRelayState(){
@@ -615,6 +710,17 @@ function fetchRelayState(){
             // 中継側の配列に含まれればチェック済みとする
             const checked = cardRelayKeys(item).some(function(k){ return set.has(k); });
             if(checked){ appliedSet.add(id); } else { appliedSet.delete(id); }
+            // 商品単位の状態も中継（シート）の状態に合わせる。
+            // カード自体の商品名でチェックされている場合は、構成商品すべてをチェック済みとする。
+            const mainKey = item.store + '|' + item.product;
+            const pkeys = cardProductKeys(item);
+            if(set.has(mainKey)){
+              pkeys.forEach(function(k){ keyChecked.add(tab + '::' + k); });
+            } else {
+              pkeys.forEach(function(k){
+                if(set.has(k)){ keyChecked.add(tab + '::' + k); } else { keyChecked.delete(tab + '::' + k); }
+              });
+            }
           });
         });
         persistApplied(false);
@@ -664,7 +770,8 @@ function updateStats(){
     return;
   }
   const curToday = cur.filter(isUrgent).length;
-  metaEl.textContent = `全 ${cur.length}件` + (curToday? ` ・ 本日締切 ${curToday}件` : '');
+  const hiddenCount = hideApplied ? cur.filter(x=>isFullyApplied(x, currentTab)).length : 0;
+  metaEl.textContent = `全 ${cur.length}件` + (curToday? ` ・ 本日締切 ${curToday}件` : '') + (hiddenCount? ` ・ ${hiddenCount}件を非表示中` : '');
 }
 
 function render(){
@@ -676,7 +783,10 @@ function render(){
   if(!items.length){ emptyEl.classList.remove('hidden'); updateStats(); return; }
   emptyEl.classList.add('hidden');
 
+  let visibleCount = 0;
   items.forEach((item, idx)=>{
+    if(hideApplied && isFullyApplied(item, currentTab)) return;
+    visibleCount++;
     const urgent = isUrgent(item);
     const applied = loadApplied(item, currentTab);
     const dl = formatDeadline(item.deadline);
@@ -727,6 +837,11 @@ function render(){
     `;
     listEl.appendChild(card);
   });
+
+  if(!visibleCount){
+    emptyEl.textContent = 'すべて応募済みです（「応募済みを隠す」がONになっています）';
+    emptyEl.classList.remove('hidden');
+  }
 
   updateStats();
 }
@@ -795,6 +910,24 @@ document.querySelectorAll('.tab-btn').forEach(btn=>{
   });
 });
 
+// 「応募済みを隠す」スイッチ
+const hideSwitchEl = document.getElementById('hideAppliedSwitch');
+function applyHideSwitchUi(){
+  if(!hideSwitchEl) return;
+  hideSwitchEl.setAttribute('aria-checked', hideApplied ? 'true' : 'false');
+  hideSwitchEl.classList.toggle('is-on', hideApplied);
+}
+loadHideApplied();
+applyHideSwitchUi();
+if(hideSwitchEl){
+  hideSwitchEl.addEventListener('click', ()=>{
+    hideApplied = !hideApplied;
+    saveHideApplied();
+    applyHideSwitchUi();
+    render();
+  });
+}
+
 // 応募済みチェックの切り替え（結果待ちタブにはチェックなし）
 listEl.addEventListener('click', (e)=>{
   const btn = e.target.closest('.check-btn');
@@ -809,17 +942,23 @@ listEl.addEventListener('click', (e)=>{
   btn.setAttribute('aria-pressed', on ? 'true' : 'false');
   const id = appliedId(item, currentTab);
   if(on){ appliedSet.add(id); } else { appliedSet.delete(id); }
+  cardRelayKeys(item).forEach(function(k){
+    if(on){ keyChecked.add(currentTab + '::' + k); } else { keyChecked.delete(currentTab + '::' + k); }
+  });
   const saved = persistApplied();
   sendRelayBeacon(item, currentTab, on);
   if(!saved){
     // どの保存先にも書けなかった場合は、消えてしまう前にその場で知らせる
     setStorageWarn(true);
   }
+  // 「応募済みを隠す」がONなら、その場で表示の隠す/出すを再判定する
+  if(hideApplied) render();
 });
 
 // 保存済みチェックの復元：読める保存先すべてから集めてから描画する
 lsRead();
 cookieRead();
+keysLoad();
 if(migrateAppliedIds()) persistApplied(false);
 render();
 idbRead();
@@ -832,11 +971,12 @@ if(!lsUsable && !storageTest()){
 }
 // 別タブ・別画面で付けたチェックや、許可後に読めるようになった分を取り込む
 window.addEventListener('pageshow', function(){
-  const before = JSON.stringify([...appliedSet].sort());
+  const before = JSON.stringify([...appliedSet].sort()) + '|' + JSON.stringify([...keyChecked].sort());
   lsRead();
   cookieRead();
+  keysLoad();
   if(migrateAppliedIds()) persistApplied(false);
-  if(JSON.stringify([...appliedSet].sort()) !== before) render();
+  if(JSON.stringify([...appliedSet].sort()) + '|' + JSON.stringify([...keyChecked].sort()) !== before) render();
 });
 </script>
 </body>
