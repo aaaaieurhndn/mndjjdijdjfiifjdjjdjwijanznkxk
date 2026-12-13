@@ -13,9 +13,9 @@
     --surface-2:#f8f9fb;
     --border:#e2e5ea;
     --text:#171a21;
-    --muted:#6b7280;
-    --muted2:#9aa0ad;
-    --red:#d92d20;
+    --muted:#5f6b7a;
+    --muted2:#667085;
+    --red:#c81e1e;
     --red-bg:#fff1f0;
     --red-border:#fecdca;
     --green:#067647;
@@ -37,7 +37,7 @@
       --border:#2e333f;
       --text:#f2f4f7;
       --muted:#98a2b3;
-      --muted2:#667085;
+      --muted2:#8a94a6;
       --red:#f97066;
       --red-bg:#2a1614;
       --red-border:#5a2320;
@@ -91,10 +91,11 @@
     margin-top:7px; font-size:12.5px; font-weight:700; color:var(--amber); line-height:1.55;
   }
   .today-pill{
-    flex-shrink:0; background:var(--red); color:#fff; font-weight:800; font-size:13px;
+    flex-shrink:0; background:#c81e1e; color:#fff; font-weight:800; font-size:13px;
     padding:8px 10px; border-radius:999px; line-height:1; white-space:nowrap; margin-top:4px;
+    font-variant-numeric:tabular-nums;
   }
-  .today-pill small{ display:block; font-size:11px; font-weight:600; opacity:.9; margin-top:3px; text-align:center; letter-spacing:.04em;}
+  .today-pill small{ display:block; font-size:12px; font-weight:600; margin-top:3px; text-align:center; letter-spacing:.04em;}
 
   /* Stats strip */
   .stats{
@@ -103,7 +104,7 @@
   .stat{
     background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:10px 12px;
   }
-  .stat b{ display:block; font-size:22px; line-height:1; font-weight:800; letter-spacing:-.02em; }
+  .stat b{ display:block; font-size:22px; line-height:1; font-weight:800; letter-spacing:-.02em; font-variant-numeric:tabular-nums; }
   .stat span{ display:block; margin-top:5px; font-size:12px; color:var(--muted); font-weight:600; }
   .stat.urgent b{ color:var(--red); }
 
@@ -112,20 +113,20 @@
     position:sticky; top:0; z-index:20; background:var(--bg); padding:14px 0 10px; margin:0 -2px;
   }
   .tabs{
-    display:flex; background:var(--surface); border:1px solid var(--border); border-radius:999px; padding:4px; gap:4px;
+    display:flex; background:var(--surface); border:1px solid var(--border); border-radius:999px; padding:4px; gap:8px;
     box-shadow:var(--shadow);
   }
   .tab-btn{
-    flex:1; border:0; background:transparent; color:var(--muted); font-weight:800; font-size:15px;
+    flex:1; min-width:0; border:0; background:transparent; color:var(--muted); font-weight:800; font-size:15px;
     border-radius:999px; padding:10px 8px; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:7px;
     min-height:48px;
   }
   .tab-btn .count{
-    font-size:12px; font-weight:700; background:var(--surface-2); border:1px solid var(--border);
-    padding:2px 7px; border-radius:999px; line-height:1.2;
+    flex-shrink:0; font-size:12px; font-weight:700; background:var(--surface-2); border:1px solid var(--border);
+    padding:2px 7px; border-radius:999px; line-height:1.2; font-variant-numeric:tabular-nums;
   }
   .tab-btn[aria-selected="true"]{ background:var(--text); color:var(--bg); }
-  .tab-btn[aria-selected="true"] .count{ background:rgba(255,255,255,.18); border-color:transparent; color:inherit; }
+  .tab-btn[aria-selected="true"] .count{ background:rgba(0,0,0,.22); border-color:transparent; color:#fff; }
   @media (prefers-color-scheme: dark){
     .tab-btn[aria-selected="true"]{ background:#f2f4f7; color:#101828; }
   }
@@ -135,31 +136,43 @@
   .tab-btn[data-tab="results"][aria-selected="true"]{ background:#b45309; color:#fff; }
   .tab-btn{ white-space:nowrap; }
   @media(max-width:560px){
-    .tab-btn{ font-size:13px; gap:5px; padding:10px 4px; }
-    .tab-btn .count{ font-size:11px; padding:2px 5px; }
+    .tab-btn{ font-size:13px; gap:5px; padding:10px 2px; }
+    .tab-btn .count{ font-size:11.5px; padding:2px 5px; }
   }
   @media(max-width:420px){
-    .tab-btn{ font-size:12px; gap:3px; padding:10px 2px; letter-spacing:-.02em; }
-    .tab-btn .count{ font-size:10.5px; padding:2px 4px; }
+    .wrap{ padding:0 8px 32px; }
+    .tab-btn{ font-size:12px; gap:3px; padding:10px 1px; letter-spacing:-.03em; }
+    .tab-btn[data-tab="onepiece"]{ flex:1.06; }
+    .tab-btn .count{ font-size:11px; padding:2px 3px; }
   }
 
   .filter-row{
-    display:flex; align-items:center; justify-content:flex-end; gap:10px; margin-top:10px; padding:0 2px;
+    display:flex; align-items:center; justify-content:flex-end; gap:10px; margin-top:6px; padding:0 2px; min-height:44px;
   }
   .filter-label{ font-size:13.5px; font-weight:700; color:var(--muted); }
+  /* 見た目は52×32のトラック、タップ領域は56×44を確保する */
   .switch{
-    width:52px; height:32px; min-height:32px; border-radius:999px; border:1px solid var(--border);
-    background:var(--surface-2); position:relative; cursor:pointer; padding:0; flex-shrink:0;
+    width:56px; height:44px; min-height:44px; border-radius:999px; border:0;
+    background:transparent; position:relative; cursor:pointer; padding:0; flex-shrink:0;
     -webkit-tap-highlight-color:transparent;
   }
+  .switch::before{
+    content:""; position:absolute; left:2px; top:50%; transform:translateY(-50%);
+    width:52px; height:32px; border-radius:999px; border:1px solid var(--border);
+    background:var(--surface-2);
+    transition:background-color .18s ease, border-color .18s ease;
+  }
   .switch-knob{
-    position:absolute; top:50%; left:3px; transform:translateY(-50%); width:24px; height:24px;
+    position:absolute; top:50%; left:6px; transform:translateY(-50%); width:24px; height:24px;
     border-radius:50%; background:var(--surface); border:1px solid var(--border); box-shadow:var(--shadow);
     transition:left .18s ease, background-color .18s ease;
   }
-  .switch.is-on{ background:var(--green); border-color:var(--green); }
-  .switch.is-on .switch-knob{ left:23px; background:#fff; border-color:transparent; }
-  @media (prefers-reduced-motion: reduce){ .switch-knob{ transition:none; } }
+  .switch.is-on::before{ background:#067647; border-color:#067647; }
+  .switch.is-on .switch-knob{ left:27px; background:#fff; border-color:transparent; }
+  @media (prefers-reduced-motion: reduce){ .switch-knob, .switch::before{ transition:none; } }
+  .tab-btn:focus-visible, .switch:focus-visible, .check-btn:focus-visible, .open-btn:focus-visible{
+    outline:3px solid var(--blue); outline-offset:2px;
+  }
 
   .list-head{
     display:flex; align-items:center; justify-content:space-between; gap:10px; margin:6px 2px 10px;
@@ -187,13 +200,26 @@
   .deadline-row{ display:flex; align-items:flex-start; justify-content:space-between; gap:10px; }
   .deadline{
     font-size:19px; font-weight:900; letter-spacing:-.02em; line-height:1.2;
+    font-variant-numeric:tabular-nums;
   }
   .card.is-urgent .deadline{ color:var(--red); font-size:20px; }
   .deadline small{ display:block; font-size:12px; font-weight:700; color:var(--muted); letter-spacing:0; margin-top:2px; }
-  .card.is-urgent .deadline small{ color:var(--red); opacity:.85; }
+  .card.is-urgent .deadline small{ color:var(--red); }
+
+  /* 締切の相対表示（現在時刻から表示側で計算） */
+  .rel-deadline{
+    display:inline-flex; align-items:center; margin-top:6px; padding:3px 9px;
+    border-radius:999px; background:var(--surface-2); border:1px solid var(--border);
+    color:var(--muted); font-size:12.5px; font-weight:800; line-height:1.35; letter-spacing:0;
+    font-variant-numeric:tabular-nums; white-space:nowrap;
+  }
+  .rel-deadline.is-soon{ background:var(--amber-bg); border-color:transparent; color:var(--amber); }
+  .rel-deadline.is-urgent, .rel-deadline.is-past{
+    background:var(--red-bg); border-color:var(--red-border); color:var(--red);
+  }
 
   .status{
-    flex-shrink:0; font-size:11.5px; font-weight:800; padding:5px 8px; border-radius:999px; white-space:nowrap; line-height:1.2; margin-top:2px;
+    flex-shrink:0; font-size:12px; font-weight:800; padding:5px 8px; border-radius:999px; white-space:nowrap; line-height:1.2; margin-top:2px;
   }
   .status.red{ background:var(--red-bg); color:var(--red); border:1px solid var(--red-border); }
   .status.green{ background:var(--green-bg); color:var(--green); }
@@ -201,12 +227,8 @@
 
   .new-badge{
     display:inline-flex; align-items:center; vertical-align:middle;
-    background:var(--red); color:#fff; font-size:11px; font-weight:900; letter-spacing:.08em;
-    padding:3px 7px; border-radius:999px; line-height:1; margin-right:7px;
-    box-shadow:0 1px 2px rgba(217,45,32,.35);
-  }
-  @media (prefers-color-scheme: dark){
-    .new-badge{ background:#f04438; color:#fff; }
+    background:#c81e1e; color:#fff; font-size:12px; font-weight:900; letter-spacing:.06em;
+    padding:3px 7px; border-radius:999px; line-height:1.2; margin-right:7px;
   }
   .product .new-badge{ margin-top:-2px; }
 
@@ -218,20 +240,22 @@
   }
   .store::before{ content:""; width:6px; height:6px; border-radius:50%; background:var(--muted2); display:inline-block; }
 
-  /* シュリンク／ぺりぺり（ワンピースはテープ）の小さい1行 */
+  /* シュリンク／ぺりぺり（ワンピースはテープ）の1行。12px以上・コントラスト4.5:1以上 */
   .pack-info{
-    margin-top:5px; font-size:11.5px; font-weight:600; color:var(--muted); letter-spacing:.01em; line-height:1.4;
+    margin-top:6px; font-size:12.5px; font-weight:600; color:var(--muted); letter-spacing:.01em; line-height:1.45;
   }
-  .pack-item{ display:flex; flex-direction:column; gap:3px; }
-  .pack-item .pack-info{ margin-top:0; padding-left:2px; font-size:11px; }
-  .unconf .pack-info{ margin-top:0; font-size:11px; }
+  .pack-val{ color:var(--text); font-weight:800; }
+  .pack-val.is-unconf{ color:var(--muted); font-weight:700; }
+  .pack-item{ display:flex; flex-direction:column; gap:4px; }
+  .pack-item .pack-info{ margin-top:0; padding-left:2px; font-size:12.5px; }
+  .unconf .pack-info{ margin-top:0; font-size:12.5px; }
 
   .rights{
     margin-top:10px; display:inline-flex; align-items:flex-start; gap:6px;
     background:var(--surface-2); border:1px solid var(--border); border-radius:8px;
     padding:6px 8px; font-size:13px; font-weight:600; line-height:1.4; color:var(--text);
   }
-  .rights span:first-child{ color:var(--muted); font-size:11px; font-weight:800; letter-spacing:.06em; padding-top:1px; white-space:nowrap; }
+  .rights span:first-child{ color:var(--muted); font-size:12px; font-weight:800; letter-spacing:.06em; padding-top:1px; white-space:nowrap; }
 
   .actions{ margin-top:12px; }
   .open-btn{
@@ -263,7 +287,7 @@
   .unconf-list{ margin-top:10px; display:flex; flex-direction:column; gap:5px; }
   .unconf{ font-size:13px; font-weight:600; color:var(--muted); display:flex; align-items:center; gap:7px; flex-wrap:wrap; }
   .unconf-tag{
-    font-size:11px; font-weight:800; background:var(--amber-bg); color:var(--amber);
+    font-size:12px; font-weight:800; background:var(--amber-bg); color:var(--amber);
     padding:2px 7px; border-radius:999px; line-height:1.3; white-space:nowrap;
   }
 
@@ -290,13 +314,12 @@
   .card.is-applied .deadline,
   .card.is-applied .product,
   .card.is-applied .store,
-  .card.is-applied .pack-info,
   .card.is-applied .rights,
   .card.is-applied .actions,
   .card.is-applied .no-link,
-  .card.is-applied .unconf-list{ opacity:.45; }
+  .card.is-applied .unconf-list{ opacity:.6; }
   .card.is-applied .check-btn{ background:var(--green-bg); border-color:var(--green); color:var(--green); }
-  .card.is-applied .check-box{ background:var(--green); border-color:var(--green); }
+  .card.is-applied .check-box{ background:#067647; border-color:#067647; }
   .card.is-applied .check-box svg{ opacity:1; }
 
   .section-note{
@@ -356,7 +379,7 @@
     <div class="empty hidden" id="empty">表示する抽選がありません</div>
 
     <p class="section-note">
-      <strong>使い方：</strong> カードの商品名ボタンから各抽選ページへ移動できます。同じ店舗で締切・条件が共通のものは、1つのカードに商品ごとのボタンを並べています（締切や条件が異なるものは商品ごとに分けています）。リンクがないものは店頭・アプリ内・X告知のみの抽選です。「未確認」の権利はカードに表示していません。カード下の「応募済み」をタップするとチェックが付き、この端末に保存されます（再読み込みしても残ります）。上部の「応募済みを隠す」をONにすると、チェック済みのカードが一覧から隠れます（複数の商品がまとまったカードは、すべての商品がチェック済みのときだけ隠れます）。スイッチの状態もこの端末に保存されます。<br>
+      <strong>使い方：</strong> 締切の下には、開いた時刻から計算した「今日◯時まで」「あと◯時間」などの相対表示が出ます。カードの商品名ボタンから各抽選ページへ移動できます。同じ店舗で締切・条件が共通のものは、1つのカードに商品ごとのボタンを並べています（締切や条件が異なるものは商品ごとに分けています）。リンクがないものは店頭・アプリ内・X告知のみの抽選です。「未確認」の権利はカードに表示していません。カード下の「応募済み」をタップするとチェックが付き、この端末に保存されます（再読み込みしても残ります）。上部の「応募済みを隠す」をONにすると、チェック済みのカードが一覧から隠れます（複数の商品がまとまったカードは、すべての商品がチェック済みのときだけ隠れます）。スイッチの状態もこの端末に保存されます。<br>
       <strong>シュリンク・ぺりぺり／テープ：</strong> ポケカは「シュリンク・ぺりぺり」、ワンピースは「テープ（封印テープ）」の有無を店舗名の下に小さく表示しています（2026-12-13調査）。「未確認」は公式の記載を確認できなかったもので、開封されるという意味ではありません。ガチャには表示していません。<br>
       <strong>結果待ち：</strong> ポケカ・ワンピース・ガチャを分けず、発表日時が近い順に並べています。発表から24時間ほど経つと外れます。
     </p>
@@ -389,8 +412,61 @@ function statusClass(status){
 function statusLabel(status){
   return status.replace('🔴','').replace('🟢','').replace('⏳','').trim();
 }
+// 締切文字列を日時として読む。"2026-12-14 21:01" は時刻あり、
+// "2026-12-13 閉店まで" は日付のみ、"締切なし（招待制）" 等は null。
+function parseDeadline(d){
+  const m = String(d).match(/^(\d{4})-(\d{2})-(\d{2})(?:\s+(\d{2}):(\d{2}))?/);
+  if(!m) return null;
+  const hasTime = m[4] !== undefined;
+  return {
+    date: new Date(+m[1], +m[2] - 1, +m[3], hasTime ? +m[4] : 0, hasTime ? +m[5] : 0),
+    hasTime: hasTime
+  };
+}
+function calendarDayDiff(from, to){
+  const a = new Date(from.getFullYear(), from.getMonth(), from.getDate());
+  const b = new Date(to.getFullYear(), to.getMonth(), to.getDate());
+  return Math.round((b - a) / 86400000);
+}
+// 現在時刻から締切までの相対表示。色だけでなく文字でも分かるようにする。
+// tier: 'urgent'（3時間以内・赤＋「締切間近」）/ 'soon'（24時間以内・黄）/
+//       'past'（過ぎている・赤）/ ''（それ以外・グレー）
+function relativeDeadline(d, now){
+  const p = parseDeadline(d);
+  if(!p) return null;
+  now = now || new Date();
+  const dayDiff = calendarDayDiff(now, p.date);
+  if(!p.hasTime){
+    if(dayDiff < 0) return { text: '締切日を過ぎています', tier: 'past' };
+    if(dayDiff === 0) return { text: '今日閉店まで', tier: 'soon' };
+    if(dayDiff === 1) return { text: '明日閉店まで', tier: 'soon' };
+    return { text: 'あと' + dayDiff + '日・閉店まで', tier: '' };
+  }
+  const diffMin = Math.floor((p.date - now) / 60000);
+  if(diffMin < 0) return { text: '締切を過ぎています', tier: 'past' };
+  const hhmm = p.date.getHours() + ':' + String(p.date.getMinutes()).padStart(2, '0');
+  let remain;
+  if(diffMin < 1) remain = 'あと1分未満';
+  else if(diffMin < 60) remain = 'あと' + diffMin + '分';
+  else {
+    const h = Math.floor(diffMin / 60);
+    remain = 'あと' + h + '時間' + (diffMin % 60 >= 30 ? '半' : '');
+  }
+  if(diffMin <= 180) return { text: '締切間近・' + remain, tier: 'urgent' };
+  if(dayDiff === 0) return { text: '今日' + hhmm + 'まで・' + remain, tier: 'soon' };
+  if(dayDiff === 1){
+    return diffMin <= 1440
+      ? { text: '明日' + hhmm + 'まで・' + remain, tier: 'soon' }
+      : { text: '明日' + hhmm + 'まで', tier: '' };
+  }
+  return { text: 'あと' + dayDiff + '日', tier: '' };
+}
 function isUrgent(item){
-  return item.status.includes('本日締切') || item.deadline.startsWith('2026-12-13');
+  const p = parseDeadline(item.deadline);
+  if(!p) return item.status.includes('本日締切');
+  const now = new Date();
+  if(calendarDayDiff(now, p.date) !== 0) return false;
+  return !p.hasTime || p.date >= now;
 }
 function formatDeadline(d){
   if(/^\d{4}-/.test(d)){
@@ -767,7 +843,9 @@ function updateStats(){
   document.getElementById('statTotal').textContent = total;
   document.getElementById('statToday').textContent = today;
   document.getElementById('statOpen').textContent = open;
-  document.getElementById('todayPill').firstChild.textContent = `本日締切 ${today}件`;
+  const todayPill = document.getElementById('todayPill');
+  todayPill.firstChild.textContent = `本日締切 ${today}件`;
+  todayPill.classList.toggle('hidden', today === 0);
   document.getElementById('count-pokeca').textContent = `${state.pokeca.length}件`;
   document.getElementById('count-onepiece').textContent = `${state.onepiece.length}件`;
   document.getElementById('count-gacha').textContent = `${state.gacha.length}件`;
@@ -791,11 +869,15 @@ function updateStats(){
 // 統合カードで商品ごとに値が違う場合は links / unconfirmed の各要素に
 // shrink / periperi を持たせると商品の近くに小さく出る。共通ならカード内に1行。
 // フィールドがない項目は未確認として出す。ガチャ・結果待ちには出さない。
-function packText(entry, tab){
+function packValHtml(v){
+  const cls = v === '未確認' ? 'pack-val is-unconf' : 'pack-val';
+  return '<span class="' + cls + '">' + escapeHtml(v) + '</span>';
+}
+function packHtml(entry, tab){
   const peri = (entry && entry.periperi) || '未確認';
-  if(tab === 'onepiece') return `テープ:${peri}`;
+  if(tab === 'onepiece') return 'テープ:' + packValHtml(peri);
   const shrink = (entry && entry.shrink) || '未確認';
-  return `シュリンク:${shrink} ・ ぺりぺり:${peri}`;
+  return 'シュリンク:' + packValHtml(shrink) + ' ・ ぺりぺり:' + packValHtml(peri);
 }
 function packEntries(item){
   const entries = [];
@@ -817,7 +899,7 @@ function packDiffers(item, tab){
 function packInfoHtml(item, tab){
   if(tab !== 'pokeca' && tab !== 'onepiece') return '';
   if(packDiffers(item, tab)) return '';
-  return `<div class="pack-info">${escapeHtml(packText(item, tab))}</div>`;
+  return `<div class="pack-info">${packHtml(item, tab)}</div>`;
 }
 
 function render(){
@@ -849,7 +931,7 @@ function render(){
     if(item.links && item.links.length){
       const btns = item.links.map(l=>{
         const btn = `<a class="open-btn" href="${l.url}" target="_blank" rel="noopener noreferrer">${l.isNew ? '<span class="new-badge" aria-label="新着">NEW</span>' : ''}${escapeHtml(l.label)} <span aria-hidden="true">↗</span></a>`;
-        return packPerItem ? `<div class="pack-item">${btn}<div class="pack-info">${escapeHtml(packText(l, currentTab))}</div></div>` : btn;
+        return packPerItem ? `<div class="pack-item">${btn}<div class="pack-info">${packHtml(l, currentTab)}</div></div>` : btn;
       }).join('');
       const unc = unconfListHtml(item.unconfirmed, packPerItem ? currentTab : null);
       actionHtml = `<div class="actions actions-stack">${btns}</div>` + (unc ? `<div class="unconf-list">${unc}</div>` : '');
@@ -863,11 +945,15 @@ function render(){
     const isDated = /^\d{4}-/.test(item.deadline);
     const subText = isDated ? (item.deadline.includes('（') ? item.deadline : item.deadline + ' まで') : '';
     const smallHtml = subText ? `<small>${escapeHtml(subText)}</small>` : '';
+    const rel = relativeDeadline(item.deadline);
+    const relHtml = rel
+      ? `<span class="rel-deadline${rel.tier ? ' is-' + rel.tier : ''}" data-deadline="${escapeHtml(item.deadline)}">${escapeHtml(rel.text)}</span>`
+      : '';
 
     card.innerHTML = `
       <div class="card-body">
         <div class="deadline-row">
-          <div class="deadline">${escapeHtml(dl.main)}${smallHtml}</div>
+          <div class="deadline">${escapeHtml(dl.main)}${smallHtml}${relHtml}</div>
           <div class="row-badges">
             <span class="status green applied-badge">応募済み</span>
             <span class="status ${statusClass(item.status)}">${escapeHtml(statusLabel(item.status))}</span>
@@ -948,7 +1034,7 @@ function unconfListHtml(list, packTab){
     const nm = typeof n === 'string' ? n : n.name;
     const tg = typeof n === 'string' ? '未確認' : (n.tag || '未確認');
     const badge = (typeof n !== 'string' && n.isNew) ? '<span class="new-badge" aria-label="新着">NEW</span>' : '';
-    const pack = packTab ? `<span class="pack-info">${escapeHtml(packText(typeof n === 'string' ? null : n, packTab))}</span>` : '';
+    const pack = packTab ? `<span class="pack-info">${packHtml(typeof n === 'string' ? null : n, packTab)}</span>` : '';
     return `<div class="unconf">${badge}${escapeHtml(nm)}<span class="unconf-tag">${escapeHtml(tg)}</span>${pack}</div>`;
   }).join('');
 }
@@ -1008,6 +1094,18 @@ listEl.addEventListener('click', (e)=>{
   if(hideApplied) render();
 });
 
+// 相対表示は開いたままでも古くならないよう1分ごとに書き換える（再描画はしない）
+function updateRelativeDeadlines(){
+  const now = new Date();
+  document.querySelectorAll('.rel-deadline').forEach(function(el){
+    const rel = relativeDeadline(el.dataset.deadline, now);
+    if(!rel) return;
+    el.textContent = rel.text;
+    el.className = 'rel-deadline' + (rel.tier ? ' is-' + rel.tier : '');
+  });
+}
+setInterval(updateRelativeDeadlines, 60000);
+
 // 保存済みチェックの復元：読める保存先すべてから集めてから描画する
 lsRead();
 cookieRead();
@@ -1024,6 +1122,7 @@ if(!lsUsable && !storageTest()){
 }
 // 別タブ・別画面で付けたチェックや、許可後に読めるようになった分を取り込む
 window.addEventListener('pageshow', function(){
+  updateRelativeDeadlines();
   const before = JSON.stringify([...appliedSet].sort()) + '|' + JSON.stringify([...keyChecked].sort());
   lsRead();
   cookieRead();
