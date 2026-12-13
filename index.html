@@ -357,7 +357,7 @@
 
     <p class="section-note">
       <strong>使い方：</strong> カードの商品名ボタンから各抽選ページへ移動できます。同じ店舗で締切・条件が共通のものは、1つのカードに商品ごとのボタンを並べています（締切や条件が異なるものは商品ごとに分けています）。リンクがないものは店頭・アプリ内・X告知のみの抽選です。「未確認」の権利はカードに表示していません。カード下の「応募済み」をタップするとチェックが付き、この端末に保存されます（再読み込みしても残ります）。上部の「応募済みを隠す」をONにすると、チェック済みのカードが一覧から隠れます（複数の商品がまとまったカードは、すべての商品がチェック済みのときだけ隠れます）。スイッチの状態もこの端末に保存されます。<br>
-      <strong>シュリンク・ぺりぺり／テープ：</strong> ポケカは「シュリンク・ぺりぺり」、ワンピースは「シュリンク・テープ（封印テープ）」の有無を店舗名の下に小さく表示しています（2026-12-13調査）。「未確認」は公式の記載を確認できなかったもので、開封されるという意味ではありません。ガチャには表示していません。<br>
+      <strong>シュリンク・ぺりぺり／テープ：</strong> ポケカは「シュリンク・ぺりぺり」、ワンピースは「テープ（封印テープ）」の有無を店舗名の下に小さく表示しています（2026-12-13調査）。「未確認」は公式の記載を確認できなかったもので、開封されるという意味ではありません。ガチャには表示していません。<br>
       <strong>結果待ち：</strong> ポケカ・ワンピース・ガチャを分けず、発表日時が近い順に並べています。発表から24時間ほど経つと外れます。
     </p>
     <p class="footer">データ：2026-12-13 時点の調査結果 ・ 店舗抽選は関西、通販は全国が対象（ポケカ）</p>
@@ -784,16 +784,18 @@ function updateStats(){
   metaEl.textContent = `全 ${cur.length}件` + (curToday? ` ・ 本日締切 ${curToday}件` : '') + (hiddenCount? ` ・ ${hiddenCount}件を非表示中` : '');
 }
 
-// シュリンク／ぺりぺり（ワンピースは封印テープ）の表示。
-// データの shrink / periperi フィールド（有・無・未確認）から描画する。
+// シュリンク／ぺりぺり（ワンピースは封印テープのみ）の表示。
+// ポケカはデータの shrink / periperi フィールド（有・無・未確認）から描画する。
+// ワンピースにはシュリンクの概念がないため、shrink フィールドが残っていても
+// 表示せず、periperi（テープの有無）だけを出す。
 // 統合カードで商品ごとに値が違う場合は links / unconfirmed の各要素に
 // shrink / periperi を持たせると商品の近くに小さく出る。共通ならカード内に1行。
 // フィールドがない項目は未確認として出す。ガチャ・結果待ちには出さない。
 function packText(entry, tab){
-  const shrink = (entry && entry.shrink) || '未確認';
   const peri = (entry && entry.periperi) || '未確認';
-  const label = tab === 'onepiece' ? 'テープ' : 'ぺりぺり';
-  return `シュリンク:${shrink} ・ ${label}:${peri}`;
+  if(tab === 'onepiece') return `テープ:${peri}`;
+  const shrink = (entry && entry.shrink) || '未確認';
+  return `シュリンク:${shrink} ・ ぺりぺり:${peri}`;
 }
 function packEntries(item){
   const entries = [];
@@ -801,15 +803,20 @@ function packEntries(item){
   if(item.unconfirmed) item.unconfirmed.forEach(function(n){ if(typeof n !== 'string') entries.push(n); });
   return entries;
 }
-function packDiffers(item){
+function packDiffers(item, tab){
+  // ワンピースはテープ（periperi）の違いだけを見る（shrink の違いでは分けない）
   const vals = new Set(packEntries(item)
     .filter(function(e){ return e.shrink || e.periperi; })
-    .map(function(e){ return ((e.shrink || '未確認') + '|' + (e.periperi || '未確認')); }));
+    .map(function(e){
+      return tab === 'onepiece'
+        ? (e.periperi || '未確認')
+        : ((e.shrink || '未確認') + '|' + (e.periperi || '未確認'));
+    }));
   return vals.size > 1;
 }
 function packInfoHtml(item, tab){
   if(tab !== 'pokeca' && tab !== 'onepiece') return '';
-  if(packDiffers(item)) return '';
+  if(packDiffers(item, tab)) return '';
   return `<div class="pack-info">${escapeHtml(packText(item, tab))}</div>`;
 }
 
@@ -837,7 +844,7 @@ function render(){
     const rightsHtml = (item.rights && item.rights !== '未確認')
       ? `<div class="rights"><span>権利</span><span>${escapeHtml(item.rights)}</span></div>` : '';
 
-    const packPerItem = (currentTab === 'pokeca' || currentTab === 'onepiece') && packDiffers(item);
+    const packPerItem = (currentTab === 'pokeca' || currentTab === 'onepiece') && packDiffers(item, currentTab);
     let actionHtml;
     if(item.links && item.links.length){
       const btns = item.links.map(l=>{
