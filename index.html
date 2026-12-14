@@ -76,6 +76,14 @@
     margin:16px 0 0;background:var(--card);border:1px solid var(--outline-variant);
     border-radius:12px;padding:16px;
   }
+  .intro-note summary{
+    min-height:44px;display:flex;align-items:center;cursor:pointer;
+    font-size:16px;font-weight:700;line-height:1.4;list-style:none;
+  }
+  .intro-note summary::-webkit-details-marker{display:none}
+  .intro-note summary::after{content:"開く";margin-left:auto;font-size:13px;font-weight:600;color:var(--info);padding-left:12px}
+  .intro-note[open] summary::after{content:"閉じる"}
+  .intro-note .intro-body{padding-top:8px}
   .intro-note p{margin:0;font-size:16px;line-height:1.5}
   .intro-note p+p{margin-top:8px;color:var(--on-surface-variant);display:flex;gap:8px;align-items:flex-start}
   .intro-note .check-dot{
@@ -83,7 +91,7 @@
     background:var(--success-container);color:var(--success);
     display:flex;align-items:center;justify-content:center;
   }
-  .intro-note .storage-warn{margin-top:8px;font-size:13px;font-weight:600;color:var(--warning);line-height:1.5}
+  .storage-warn{margin:8px 0 0;font-size:13px;font-weight:600;color:var(--warning);line-height:1.5}
 
   /* Stats */
   .stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:12px 0 0}
@@ -118,7 +126,15 @@
     .tabs{grid-template-columns:1fr 1fr}
   }
 
-  .filter-row{display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-top:8px;min-height:44px}
+  .filter-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;min-height:44px;flex-wrap:wrap}
+  .filter-right{display:flex;align-items:center;gap:8px;margin-left:auto}
+  .sync-status{font-size:13px;font-weight:600;color:var(--on-surface-variant);line-height:1.4}
+  .sync-status.is-error{color:var(--danger)}
+  .sync-status.is-ok{color:var(--success)}
+  .sync-retry{
+    min-height:44px;border:1px solid var(--danger);background:var(--danger-container);
+    color:var(--danger);font-size:14px;font-weight:700;border-radius:12px;padding:8px 16px;cursor:pointer;
+  }
   .filter-label{font-size:16px;font-weight:600;color:var(--on-surface)}
   /* 見た目は52×32のトラック、タップ領域は56×44を確保する */
   .switch{
@@ -139,7 +155,7 @@
   }
   .switch.is-on::before{background:var(--success);border-color:var(--success)}
   .switch.is-on .switch-knob{left:27px;background:var(--on-success);border-color:transparent}
-  .tab-btn:focus-visible,.switch:focus-visible,.check-btn:focus-visible,.open-btn:focus-visible{
+  .tab-btn:focus-visible,.switch:focus-visible,.check-btn:focus-visible,.open-btn:focus-visible,.sync-retry:focus-visible,.intro-note summary:focus-visible{
     outline:3px solid var(--info);outline-offset:2px;
   }
 
@@ -176,6 +192,9 @@
   .status.red{background:var(--danger-container);color:var(--danger)}
   .status.green{background:var(--success-container);color:var(--success)}
   .status.amber{background:var(--warning-container);color:var(--warning)}
+  .status.grey{background:var(--neutral-container);color:var(--neutral)}
+  .card.is-expired{background:var(--inner)}
+  .card.is-expired .deadline,.card.is-expired .product{color:var(--on-surface-variant)}
 
   .new-badge{
     display:inline-flex;align-items:center;vertical-align:middle;
@@ -270,18 +289,21 @@
         <div class="date-label">2026年12月14日（月）朝時点 ・ 締切順</div>
         <h1>抽選リスト</h1>
       </div>
-      <div class="today-pill" id="todayPill">本日締切 9件</div>
+      <div class="today-pill" id="todayPill">本日締切 7件</div>
     </div>
-    <div class="intro-note">
-          <p>締切が近い順に並んだカード一覧です。</p>
-          <p><span class="check-dot" aria-hidden="true"><svg width="11" height="11" viewBox="0 0 16 16" focusable="false"><path d="M3 8.6 6.4 12 13 4.4" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span>「応募済み」チェックはGoogleスプレッドシートに保存されます（個人用リンクで開いた場合）。チェックはこの端末にも控えが残ります。</span></p>
-          <p id="storageWarn" class="storage-warn hidden">この開き方ではチェックを保存できません。Safariで直接開くと保存できます。</p>
-        </div>
+    <details class="intro-note">
+          <summary>応募済みチェックの保存について</summary>
+          <div class="intro-body">
+          <p>締切が近い順に並んだカード一覧です。締切を過ぎたカードは「締切終了」と表示されます（時刻は日本時間で計算しています）。</p>
+          <p><span class="check-dot" aria-hidden="true"><svg width="11" height="11" viewBox="0 0 16 16" focusable="false"><path d="M3 8.6 6.4 12 13 4.4" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span>「応募済み」チェックはGoogleスプレッドシートに保存されます（個人用リンクで開いた場合）。チェックはこの端末にも控えが残ります。シートへの送信状態はタブの下に表示され、失敗したときは「再送」ボタンが出ます。</span></p>
+          </div>
+        </details>
+        <p id="storageWarn" class="storage-warn hidden">この開き方ではチェックを保存できません。Safariで直接開くと保存できます。</p>
 
     <div class="stats" id="stats">
       <div class="stat"><b id="statTotal">28</b><span>全件数</span></div>
-      <div class="stat urgent"><b id="statToday">9</b><span>本日締切</span></div>
-      <div class="stat"><b id="statOpen">26</b><span>受付中</span></div>
+      <div class="stat urgent"><b id="statToday">7</b><span>本日締切</span></div>
+      <div class="stat"><b id="statOpen">24</b><span>受付中</span></div>
     </div>
   </header>
 
@@ -293,8 +315,12 @@
       <button class="tab-btn" data-tab="results" role="tab" aria-selected="false" id="tab-results">結果待ち <span class="count" id="count-results">42件</span></button>
     </div>
     <div class="filter-row">
-      <span class="filter-label" id="hideAppliedLabel">応募済みを隠す</span>
-      <button type="button" class="switch" id="hideAppliedSwitch" role="switch" aria-checked="false" aria-labelledby="hideAppliedLabel"><span class="switch-knob"></span></button>
+      <span class="sync-status hidden" id="syncStatus" role="status" aria-live="polite"></span>
+      <button type="button" class="sync-retry hidden" id="syncRetry">再送する</button>
+      <span class="filter-right">
+        <span class="filter-label" id="hideAppliedLabel">応募済みを隠す</span>
+        <button type="button" class="switch" id="hideAppliedSwitch" role="switch" aria-checked="false" aria-labelledby="hideAppliedLabel"><span class="switch-knob"></span></button>
+      </span>
     </div>
   </div>
 
@@ -310,7 +336,8 @@
     <p class="section-note">
       <strong>使い方：</strong> 締切の下には、開いた時刻から計算した「今日◯時まで」「あと◯時間」などの相対表示が出ます。カードの商品名ボタンから各抽選ページへ移動できます。同じ店舗で締切・条件が共通のものは、1つのカードに商品ごとのボタンを並べています（締切や条件が異なるものは商品ごとに分けています）。リンクがないものは店頭・アプリ内・X告知のみの抽選です。「未確認」の権利はカードに表示していません。カード下の「応募済み」をタップするとチェックが付き、この端末に保存されます（再読み込みしても残ります）。上部の「応募済みを隠す」をONにすると、チェック済みのカードが一覧から隠れます（複数の商品がまとまったカードは、すべての商品がチェック済みのときだけ隠れます）。スイッチの状態もこの端末に保存されます。<br>
       <strong>シュリンク・ぺりぺり／テープ：</strong> ポケカは「シュリンク・ぺりぺり」、ワンピースは「テープ（封印テープ）」の有無を店舗名の下に小さく表示しています（2026-12-13調査）。「未確認」は公式の記載を確認できなかったもので、開封されるという意味ではありません。ガチャには表示していません。<br>
-      <strong>結果待ち：</strong> ポケカ・ワンピース・ガチャを分けず、発表日時が近い順に並べています。発表から24時間ほど経つと外れます。
+      <strong>締切終了：</strong> 締切時刻（日本時間）を過ぎたカードは「締切終了」と表示され、受付中の件数には入りません。ページを開いたままでも、締切を過ぎると表示が切り替わります。<br>
+      <strong>結果待ち：</strong> ポケカ・ワンピース・ガチャを分けず、発表日時が近い順に並べています。発表から24時間ほど経つと外れます（発表日時が確定しているもの）。
     </p>
     <p class="footer">データ：2026-12-14 時点の調査結果 ・ 店舗抽選は関西、通販は全国が対象（ポケカ）</p>
   </main>
@@ -341,21 +368,43 @@ function statusClass(status){
 function statusLabel(status){
   return status.replace('🔴','').replace('🟢','').replace('⏳','').trim();
 }
-// 締切文字列を日時として読む。"2026-12-14 21:01" は時刻あり、
-// "2026-12-13 閉店まで" は日付のみ、"締切なし（招待制）" 等は null。
+// 締切文字列を日時として読む。締切はすべて日本時間（JST）の壁時計時刻なので、
+// 端末のタイムゾーンに依存せず JST 固定で解釈する（JST = UTC+9、夏時間なし）。
+// "2026-12-14 21:01" は時刻あり、"2026-12-13 閉店まで" は日付のみ、
+// "締切なし（招待制）" 等は null。
+const JST_OFFSET_MS = 9 * 60 * 60 * 1000;
+function jstEpoch(y, mo, d, h, mi){
+  return Date.UTC(y, mo - 1, d, h || 0, mi || 0) - JST_OFFSET_MS;
+}
+// 現在時刻の JST での年月日（端末TZによらない）
+function jstToday(now){
+  const t = new Date((now ? now.getTime() : Date.now()) + JST_OFFSET_MS);
+  return { y: t.getUTCFullYear(), m: t.getUTCMonth() + 1, d: t.getUTCDate(),
+           hh: t.getUTCHours(), mm: t.getUTCMinutes() };
+}
 function parseDeadline(d){
   const m = String(d).match(/^(\d{4})-(\d{2})-(\d{2})(?:\s+(\d{2}):(\d{2}))?/);
   if(!m) return null;
   const hasTime = m[4] !== undefined;
   return {
-    date: new Date(+m[1], +m[2] - 1, +m[3], hasTime ? +m[4] : 0, hasTime ? +m[5] : 0),
+    epoch: jstEpoch(+m[1], +m[2], +m[3], hasTime ? +m[4] : 0, hasTime ? +m[5] : 0),
+    y: +m[1], mo: +m[2], d: +m[3],
+    hh: hasTime ? +m[4] : null, mm: hasTime ? +m[5] : null,
     hasTime: hasTime
   };
 }
-function calendarDayDiff(from, to){
-  const a = new Date(from.getFullYear(), from.getMonth(), from.getDate());
-  const b = new Date(to.getFullYear(), to.getMonth(), to.getDate());
-  return Math.round((b - a) / 86400000);
+// JST の暦日同士の差（日数）
+function jstDayDiff(now, y, mo, d){
+  const t = jstToday(now);
+  return Math.round((Date.UTC(y, mo - 1, d) - Date.UTC(t.y, t.m - 1, t.d)) / 86400000);
+}
+// 締切を過ぎているか。時刻ありはその時刻、日付のみはその日の終わり（JST）で判定。
+function isPastDeadline(item, now){
+  const p = parseDeadline(item.deadline);
+  if(!p) return false;
+  now = now || new Date();
+  if(p.hasTime) return p.epoch < now.getTime();
+  return jstDayDiff(now, p.y, p.mo, p.d) < 0;
 }
 // 現在時刻から締切までの相対表示。色だけでなく文字でも分かるようにする。
 // tier: 'urgent'（3時間以内・赤＋「締切間近」）/ 'soon'（24時間以内・黄）/
@@ -364,16 +413,16 @@ function relativeDeadline(d, now){
   const p = parseDeadline(d);
   if(!p) return null;
   now = now || new Date();
-  const dayDiff = calendarDayDiff(now, p.date);
+  const dayDiff = jstDayDiff(now, p.y, p.mo, p.d);
   if(!p.hasTime){
     if(dayDiff < 0) return { text: '締切日を過ぎています', tier: 'past' };
     if(dayDiff === 0) return { text: '今日閉店まで', tier: 'soon' };
     if(dayDiff === 1) return { text: '明日閉店まで', tier: 'soon' };
     return { text: 'あと' + dayDiff + '日・閉店まで', tier: '' };
   }
-  const diffMin = Math.floor((p.date - now) / 60000);
+  const diffMin = Math.floor((p.epoch - now.getTime()) / 60000);
   if(diffMin < 0) return { text: '締切を過ぎています', tier: 'past' };
-  const hhmm = p.date.getHours() + ':' + String(p.date.getMinutes()).padStart(2, '0');
+  const hhmm = p.hh + ':' + String(p.mm).padStart(2, '0');
   let remain;
   if(diffMin < 1) remain = 'あと1分未満';
   else if(diffMin < 60) remain = 'あと' + diffMin + '分';
@@ -390,12 +439,113 @@ function relativeDeadline(d, now){
   }
   return { text: 'あと' + dayDiff + '日', tier: '' };
 }
-function isUrgent(item){
+function isUrgent(item, now){
   const p = parseDeadline(item.deadline);
   if(!p) return item.status.includes('本日締切');
-  const now = new Date();
-  if(calendarDayDiff(now, p.date) !== 0) return false;
-  return !p.hasTime || p.date >= now;
+  now = now || new Date();
+  if(jstDayDiff(now, p.y, p.mo, p.d) !== 0) return false;
+  return !p.hasTime || p.epoch >= now.getTime();
+}
+// 「受付前（12/24 00:00開始）」の開始時刻（JST）。年は締切の年を基準にし、
+// 開始が締切より後になる場合は前年として読む（年末年始またぎ対策）。
+function parseStart(item){
+  const m = String(item.status).match(/受付前（(\d{1,2})\/(\d{1,2})\s+(\d{1,2}):(\d{2})開始）/);
+  if(!m) return null;
+  const dl = parseDeadline(item.deadline);
+  let y = dl ? dl.y : jstToday().y;
+  let epoch = jstEpoch(y, +m[1], +m[2], +m[3], +m[4]);
+  if(dl && epoch > dl.epoch) epoch = jstEpoch(y - 1, +m[1], +m[2], +m[3], +m[4]);
+  return epoch;
+}
+// 表示上の状態を現在時刻（JST）から決める。データ側の status 文字列は
+// 調査時点のものなので、締切超過・受付開始・「本日締切」のずれをここで直す。
+// 戻り値: { label, cls, past, open }
+function effectiveStatus(item, now){
+  now = now || new Date();
+  if(isPastDeadline(item, now)){
+    return { label: '締切終了', cls: 'grey', past: true, open: false };
+  }
+  let label = statusLabel(item.status);
+  const start = parseStart(item);
+  if(start !== null && now.getTime() >= start){
+    label = '受付中';
+  }
+  const open = label.indexOf('受付中') === 0;
+  if(open && isUrgent(item, now)){
+    label = '受付中（本日締切）';
+    return { label: label, cls: 'red', past: false, open: true };
+  }
+  if(open){
+    label = label.replace('（本日締切）', '');
+    return { label: label, cls: 'green', past: false, open: true };
+  }
+  return { label: label, cls: statusClass(item.status), past: false, open: false };
+}
+// 結果待ちの発表日時を announceSub から読む。
+// 戻り値: { start:{y,mo,d}, end:{y,mo,d}, dropAfter: epoch|null }
+// dropAfter は「発表から24時間ほど」で落とす時刻。確定した発表日時が
+// 読めるものだけに付け、「以降」「随時」「未確認」「○旬」等は落とさない
+// （まだ発表が続いている可能性があるため）。
+function parseAnnounce(item){
+  const sub = String(item.announceSub || '');
+  const first = sub.match(/(\d{4})-(\d{2})-(\d{2})(?:\s+(\d{1,2}):(\d{2}))?/);
+  if(!first) return null;
+  const start = { y:+first[1], mo:+first[2], d:+first[3] };
+  // 「〜12-17」の期間、「／12-24」の複数日を拾う
+  const rest = sub.slice(first.index + first[0].length);
+  const extras = [];
+  let isRange = false;
+  const re = /(〜|／)(?:(\d{4})-)?(\d{1,2})-(\d{1,2})/g;
+  let m;
+  while((m = re.exec(rest)) !== null){
+    if(m[1] === '〜') isRange = true;
+    const day = { y: m[2] ? +m[2] : start.y, mo:+m[3], d:+m[4] };
+    if(Date.UTC(day.y, day.mo-1, day.d) < Date.UTC(start.y, start.mo-1, start.d)) day.y += 1;
+    extras.push(day);
+  }
+  const end = extras.length ? extras[extras.length - 1] : start;
+  const exactDays = (!isRange && extras.length) ? [start].concat(extras) : null;
+  if(!extras.length && sub.indexOf('以降') !== -1){
+    // 「○日以降順次」等は開始日だけ確定。落とさない。
+    return { start:start, end:end, exactDays:null, dropAfter:null };
+  }
+  if(!extras.length && first[4] !== undefined){
+    return { start:start, end:end, exactDays:null,
+             dropAfter: jstEpoch(start.y, start.mo, start.d, +first[4], +first[5]) + 24*60*60*1000 };
+  }
+  // 日付のみ・期間・複数日は最終日の終わり（JST）から24時間後
+  return { start:start, end:end, exactDays:exactDays,
+           dropAfter: jstEpoch(end.y, end.mo, end.d, 23, 59) + 24*60*60*1000 };
+}
+function visibleResults(now){
+  now = now || new Date();
+  return state.results.filter(function(item){
+    const a = parseAnnounce(item);
+    return !(a && a.dropAfter !== null && now.getTime() > a.dropAfter);
+  });
+}
+// 発表文に焼き込まれた「（本日）」「（あと◯日）」を現在時刻（JST）で付け直す
+function announceText(text, item, now){
+  const a = parseAnnounce(item);
+  const base = String(text).replace(/（本日）/g, '').replace(/（あと\d+日）/g, '');
+  if(!a) return base;
+  now = now || new Date();
+  if(isAnnounceToday(item, now)) return base + '（本日）';
+  const toStart = jstDayDiff(now, a.start.y, a.start.mo, a.start.d);
+  if(toStart > 0) return base + '（あと' + toStart + '日）';
+  return base;
+}
+function isAnnounceToday(item, now){
+  const a = parseAnnounce(item);
+  if(!a) return !!item.today;
+  now = now || new Date();
+  if(a.exactDays){
+    return a.exactDays.some(function(day){
+      return jstDayDiff(now, day.y, day.mo, day.d) === 0;
+    });
+  }
+  return jstDayDiff(now, a.start.y, a.start.mo, a.start.d) <= 0
+      && jstDayDiff(now, a.end.y, a.end.mo, a.end.d) >= 0;
 }
 function formatDeadline(d){
   if(/^\d{4}-/.test(d)){
@@ -654,6 +804,7 @@ function tokenFromUrlText(u){
 function findRelayToken(){
   // 1. 自分自身のURL
   let t = tokenFromUrlText(location.href);
+  const fromOwnUrl = !!t;
   // 2. 親フレームのURL（取れなければ無視）
   if(!t){
     try{ t = tokenFromUrlText(window.parent.location.href); }catch(e){}
@@ -667,9 +818,55 @@ function findRelayToken(){
   if(t){
     relayToken = t;
     // 見つかったトークンは端末に保存し、次回は素のリンクでも本人として扱う
-    try{ localStorage.setItem('relayToken', t); }catch(e){}
+    let saved = false;
+    try{
+      localStorage.setItem('relayToken', t);
+      saved = localStorage.getItem('relayToken') === t;
+    }catch(e){}
+    // 端末に保存できた場合だけ、自分のURLからトークンを除去する
+    // （履歴・画面共有に残さないため）。保存できない環境では、
+    // 再読み込みで同期が切れないようURLに残す。
+    if(fromOwnUrl && saved){
+      try{
+        const url = new URL(location.href);
+        url.searchParams.delete('p');
+        if(url.hash && url.hash.length > 1){
+          const hp = new URLSearchParams(url.hash.slice(1));
+          if(hp.has('p')){
+            hp.delete('p');
+            const rest = hp.toString();
+            url.hash = rest ? '#' + rest : '';
+          }
+        }
+        history.replaceState(null, '', url.toString());
+      }catch(e){}
+    }
   }
   return relayToken;
+}
+
+// ===== 同期状態の表示（送信中／保存済み／失敗＋再送） =====
+// 中継への送信・取得が失敗しても無言にせず、タブ下に状態を出す。
+const syncStatusEl = document.getElementById('syncStatus');
+const syncRetryEl = document.getElementById('syncRetry');
+const pendingSends = new Map(); // key -> {item, tab, on} 未送信のチェック変更
+let sendingNow = false;
+let relayLoadFailed = false;
+function jstHhmm(){
+  const t = jstToday();
+  return t.hh + ':' + String(t.mm).padStart(2, '0');
+}
+function setSync(kind, msg, showRetry){
+  if(!syncStatusEl) return;
+  syncStatusEl.textContent = msg || '';
+  syncStatusEl.className = 'sync-status'
+    + (kind === 'error' ? ' is-error' : kind === 'ok' ? ' is-ok' : '')
+    + (msg ? '' : ' hidden');
+  if(syncRetryEl) syncRetryEl.classList.toggle('hidden', !showRetry);
+}
+function syncErrorMsg(){
+  const n = pendingSends.size;
+  return 'シートへ保存できませんでした' + (n ? '（未送信' + n + '件）' : '');
 }
 
 // カードを構成する「店舗名|商品名」の候補（統合カードは構成商品すべて）
@@ -702,18 +899,23 @@ function isFullyApplied(item, tab){
 }
 
 // 中継から現在のチェック状態をJSONPで取得し、表示に反映する。
-// 取得できなかった場合は何もせず、端末ローカルの状態のまま表示する（フォールバック）。
+// 取得できなかった場合は無言にせず、同期失敗として表示し再送できるようにする。
+// （端末ローカルのチェック表示自体はそのまま残る）
 function fetchRelayState(){
   if(!relayToken) return;
+  setSync('busy', 'シートと同期中…', false);
   let done = false;
   const script = document.createElement('script');
-  function cleanup(){
+  function fail(){
     if(done) return;
     done = true;
+    relayLoadFailed = true;
+    setSync('error', pendingSends.size ? syncErrorMsg() : 'シートと同期できませんでした', true);
     try{ delete window.__relayListCb; }catch(e){ window.__relayListCb = undefined; }
     if(script.parentNode) script.parentNode.removeChild(script);
   }
   window.__relayListCb = function(res){
+    if(done) return;
     try{
       if(res && res.ok && res.checked){
         TAB_KEYS.forEach(function(tab){
@@ -738,37 +940,117 @@ function fetchRelayState(){
             }
           });
         });
+        // 未送信の変更はシート側の状態で上書きせず、表示に再適用する
+        pendingSends.forEach(function(entry){
+          const id = appliedId(entry.item, entry.tab);
+          if(entry.on){ appliedSet.add(id); } else { appliedSet.delete(id); }
+          cardRelayKeys(entry.item).forEach(function(k){
+            if(entry.on){ keyChecked.add(entry.tab + '::' + k); }
+            else { keyChecked.delete(entry.tab + '::' + k); }
+          });
+        });
         persistApplied(false);
         render();
+        done = true;
+        relayLoadFailed = false;
+        if(script.parentNode) script.parentNode.removeChild(script);
+        if(pendingSends.size){ processPendingSends(); }
+        else setSync('ok', 'シートと同期済み ' + jstHhmm(), false);
+        return;
       }
     }catch(e){}
-    cleanup();
+    fail();
   };
-  script.onerror = cleanup;
+  script.onerror = fail;
   script.src = RELAY_ENDPOINT + '?mode=list&t=' + encodeURIComponent(relayToken) + '&callback=__relayListCb';
   document.head.appendChild(script);
-  setTimeout(cleanup, 15000);
+  setTimeout(fail, 15000);
 }
 
-// チェックの切り替えを中継へ画像ビーコンで通知する（トークンがある場合のみ）
+// チェックの切り替えを中継へ通知する（トークンがある場合のみ）。
+// 送信はキューに積んで順に送り、失敗したら未送信として残して
+// 「再送する」ボタンで送り直せるようにする（無言で消えない）。
+// 送信方式は従来と同じGET。fetch(no-cors) なら到達失敗（圏外等）を
+// 検知できる。応答内容までは読めないため「保存済み」は到達確認の意味。
+function relaySendUrl(item, tab, on){
+  return RELAY_ENDPOINT
+    + '?t=' + encodeURIComponent(relayToken)
+    + '&tab=' + encodeURIComponent(RELAY_TAB_NAMES[tab] || tab)
+    + '&store=' + encodeURIComponent(item.store)
+    + '&product=' + encodeURIComponent(item.product)
+    + '&state=' + (on ? 'on' : 'off');
+}
+function sendOnce(item, tab, on){
+  const url = relaySendUrl(item, tab, on);
+  if(window.fetch){
+    let ctrl = null, timer = null;
+    const opts = { method: 'GET', mode: 'no-cors', cache: 'no-store' };
+    try{
+      ctrl = new AbortController();
+      opts.signal = ctrl.signal;
+      timer = setTimeout(function(){ try{ ctrl.abort(); }catch(e){} }, 12000);
+    }catch(e){}
+    return fetch(url, opts).then(function(){
+      if(timer) clearTimeout(timer);
+    }, function(err){
+      if(timer) clearTimeout(timer);
+      throw err;
+    });
+  }
+  // fetch がない環境向けの予備（画像ビーコン）
+  return new Promise(function(resolve, reject){
+    const img = new Image();
+    img.onload = function(){ resolve(); };
+    img.onerror = function(){ reject(new Error('beacon failed')); };
+    img.src = url;
+  });
+}
+function processPendingSends(){
+  if(sendingNow || !pendingSends.size) return;
+  sendingNow = true;
+  setSync('busy', 'シートへ送信中…', false);
+  const step = function(){
+    if(!pendingSends.size){
+      sendingNow = false;
+      relayLoadFailed = false;
+      setSync('ok', '保存済み（シートへ送信 ' + jstHhmm() + '）', false);
+      return;
+    }
+    const key = pendingSends.keys().next().value;
+    const entry = pendingSends.get(key);
+    sendOnce(entry.item, entry.tab, entry.on).then(function(){
+      // 送信中に同じカードが再タップされていたら、新しい状態を送り直す
+      if(pendingSends.get(key) === entry) pendingSends.delete(key);
+      step();
+    }, function(){
+      sendingNow = false;
+      setSync('error', syncErrorMsg(), true);
+    });
+  };
+  step();
+}
 function sendRelayBeacon(item, tab, on){
   if(!relayToken) return;
-  try{
-    const img = new Image();
-    img.src = RELAY_ENDPOINT
-      + '?t=' + encodeURIComponent(relayToken)
-      + '&tab=' + encodeURIComponent(RELAY_TAB_NAMES[tab] || tab)
-      + '&store=' + encodeURIComponent(item.store)
-      + '&product=' + encodeURIComponent(item.product)
-      + '&state=' + (on ? 'on' : 'off');
-  }catch(e){}
+  pendingSends.set(tab + '|' + item.store + '|' + item.product,
+                   { item: item, tab: tab, on: on });
+  processPendingSends();
 }
+if(syncRetryEl){
+  syncRetryEl.addEventListener('click', function(){
+    if(pendingSends.size) processPendingSends();
+    else if(relayLoadFailed) fetchRelayState();
+  });
+}
+window.addEventListener('online', function(){
+  if(pendingSends.size) processPendingSends();
+});
 
 function updateStats(){
+  const now = new Date();
   const all = [...state.pokeca, ...state.onepiece, ...state.gacha];
   const total = all.length;
-  const today = all.filter(isUrgent).length;
-  const open = all.filter(x=>x.status.includes('受付中')).length;
+  const today = all.filter(function(x){ return isUrgent(x, now) && !isPastDeadline(x, now); }).length;
+  const open = all.filter(function(x){ return effectiveStatus(x, now).open; }).length;
   document.getElementById('statTotal').textContent = total;
   document.getElementById('statToday').textContent = today;
   document.getElementById('statOpen').textContent = open;
@@ -779,16 +1061,21 @@ function updateStats(){
   document.getElementById('count-onepiece').textContent = `${state.onepiece.length}件`;
   document.getElementById('count-gacha').textContent = `${state.gacha.length}件`;
   const rc = document.getElementById('count-results');
-  if(rc) rc.textContent = `${state.results.length}件`;
+  const visResults = visibleResults(now);
+  if(rc) rc.textContent = `${visResults.length}件`;
   // meta for current tab
   const cur = state[currentTab];
   if(currentTab === 'results'){
-    metaEl.textContent = `全 ${cur.length}件 ・ 発表日時順`;
+    metaEl.textContent = `全 ${visResults.length}件 ・ 発表日時順`;
     return;
   }
-  const curToday = cur.filter(isUrgent).length;
+  const curToday = cur.filter(function(x){ return isUrgent(x, now) && !isPastDeadline(x, now); }).length;
+  const curExpired = cur.filter(function(x){ return isPastDeadline(x, now); }).length;
   const hiddenCount = hideApplied ? cur.filter(x=>isFullyApplied(x, currentTab)).length : 0;
-  metaEl.textContent = `全 ${cur.length}件` + (curToday? ` ・ 本日締切 ${curToday}件` : '') + (hiddenCount? ` ・ ${hiddenCount}件を非表示中` : '');
+  metaEl.textContent = `全 ${cur.length}件`
+    + (curToday? ` ・ 本日締切 ${curToday}件` : '')
+    + (curExpired? ` ・ 締切終了 ${curExpired}件` : '')
+    + (hiddenCount? ` ・ ${hiddenCount}件を非表示中` : '');
 }
 
 // シュリンク／ぺりぺり（ワンピースは封印テープのみ）の表示。
@@ -844,11 +1131,12 @@ function render(){
   items.forEach((item, idx)=>{
     if(hideApplied && isFullyApplied(item, currentTab)) return;
     visibleCount++;
-    const urgent = isUrgent(item);
+    const eff = effectiveStatus(item);
+    const urgent = isUrgent(item) && !eff.past;
     const applied = loadApplied(item, currentTab);
     const dl = formatDeadline(item.deadline);
     const card = document.createElement('article');
-    card.className = 'card' + (urgent ? ' is-urgent' : '') + (applied ? ' is-applied' : '');
+    card.className = 'card' + (urgent ? ' is-urgent' : '') + (eff.past ? ' is-expired' : '') + (applied ? ' is-applied' : '');
     card.dataset.kind = currentTab;
     card.dataset.idx = idx;
 
@@ -885,7 +1173,7 @@ function render(){
           <div class="deadline">${escapeHtml(dl.main)}${smallHtml}${relHtml}</div>
           <div class="row-badges">
             <span class="status green applied-badge">応募済み</span>
-            <span class="status ${statusClass(item.status)}">${escapeHtml(statusLabel(item.status))}</span>
+            <span class="status ${eff.cls}">${escapeHtml(eff.label)}</span>
           </div>
         </div>
         <div class="product">${item.isNew ? '<span class="new-badge" aria-label="新着">NEW</span>' : ''}${escapeHtml(item.product)}</div>
@@ -912,8 +1200,10 @@ function render(){
   updateStats();
 }
 
-function renderResults(items){
+function renderResults(allItems){
   // 結果待ちカードには「応募済み」チェック行を生成しない（チェックは受付中タブ専用）
+  // 発表から24時間ほど過ぎたものは表示側でも落とす（確定日時が読めるもののみ）
+  const items = visibleResults();
   titleEl.textContent = '結果待ち — 発表が近い順';
   emptyEl.textContent = '現在、結果待ちはありません';
   listEl.innerHTML = '';
@@ -922,7 +1212,7 @@ function renderResults(items){
 
   items.forEach((item)=>{
     const card = document.createElement('article');
-    card.className = 'card' + (item.today ? ' is-today-result' : '');
+    card.className = 'card' + (isAnnounceToday(item) ? ' is-today-result' : '');
     card.dataset.kind = 'results';
 
     let actionHtml;
@@ -941,7 +1231,7 @@ function renderResults(items){
     card.innerHTML = `
       <div class="card-body">
         <div class="deadline-row">
-          <div class="deadline">発表：${escapeHtml(item.announceMain)}<small>${escapeHtml(item.announceSub)}</small></div>
+          <div class="deadline">発表：${escapeHtml(announceText(item.announceMain, item))}<small>${escapeHtml(announceText(item.announceSub, item))}</small></div>
           <span class="status amber">結果待ち</span>
         </div>
         <div class="product">${escapeHtml(item.product)}</div>
@@ -1023,9 +1313,31 @@ listEl.addEventListener('click', (e)=>{
   if(hideApplied) render();
 });
 
-// 相対表示は開いたままでも古くならないよう1分ごとに書き換える（再描画はしない）
+// 相対表示は開いたままでも古くならないよう1分ごとに書き換える。
+// 締切超過・受付開始・結果待ちの期限切れをまたいだときだけ全体を描き直し、
+// 「締切終了」表示と件数をその場で一致させる。
+function timeSignature(now){
+  const parts = [];
+  TAB_KEYS.forEach(function(tab){
+    state[tab].forEach(function(item){
+      const eff = effectiveStatus(item, now);
+      parts.push(eff.label);
+    });
+  });
+  parts.push('results:' + visibleResults(now).length);
+  const t = jstToday(now);
+  parts.push(t.y + '-' + t.m + '-' + t.d);
+  return parts.join('|');
+}
+let lastTimeSignature = timeSignature(new Date());
 function updateRelativeDeadlines(){
   const now = new Date();
+  const sig = timeSignature(now);
+  if(sig !== lastTimeSignature){
+    lastTimeSignature = sig;
+    render();
+    return;
+  }
   document.querySelectorAll('.rel-deadline').forEach(function(el){
     const rel = relativeDeadline(el.dataset.deadline, now);
     if(!rel) return;
@@ -1057,7 +1369,10 @@ window.addEventListener('pageshow', function(){
   cookieRead();
   keysLoad();
   if(migrateAppliedIds()) persistApplied(false);
-  if(JSON.stringify([...appliedSet].sort()) + '|' + JSON.stringify([...keyChecked].sort()) !== before) render();
+  if(JSON.stringify([...appliedSet].sort()) + '|' + JSON.stringify([...keyChecked].sort()) !== before){
+    lastTimeSignature = timeSignature(new Date());
+    render();
+  }
 });
 </script>
 </body>
