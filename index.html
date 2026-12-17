@@ -93,6 +93,28 @@
   }
   .storage-warn{margin:8px 0 0;font-size:13px;font-weight:600;color:var(--warning);line-height:1.5}
 
+  /* 「今すぐ更新」ボタン（個人用リンクで開いた場合のみ表示） */
+  .refresh-block{margin:12px 0 0}
+  .refresh-btn{
+    display:flex;align-items:center;justify-content:center;width:100%;min-height:48px;
+    background:var(--primary);color:var(--on-primary);border:0;border-radius:12px;
+    font-size:16px;font-weight:700;line-height:1.4;padding:12px 16px;cursor:pointer;
+    -webkit-tap-highlight-color:transparent;
+    transition:background-color 180ms cubic-bezier(0.22,1,0.36,1),color 180ms cubic-bezier(0.22,1,0.36,1);
+  }
+  .refresh-btn:disabled{background:var(--neutral-container);color:var(--neutral);cursor:default}
+  .refresh-note{margin:8px 0 0;font-size:13px;font-weight:600;color:var(--on-surface-variant);line-height:1.5}
+  .refresh-status{margin:8px 0 0;font-size:14px;font-weight:700;line-height:1.5;color:var(--on-surface-variant)}
+  .refresh-status.is-busy{color:var(--info)}
+  .refresh-status.is-ok{color:var(--success)}
+  .refresh-status.is-error{color:var(--danger)}
+  .refresh-reload{
+    display:flex;align-items:center;justify-content:center;width:100%;min-height:48px;margin-top:8px;
+    background:var(--info-container);color:var(--info);border:1px solid var(--outline-variant);border-radius:12px;
+    font-size:16px;font-weight:700;line-height:1.4;padding:12px 16px;cursor:pointer;
+    -webkit-tap-highlight-color:transparent;
+  }
+
   /* Stats */
   .stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:12px 0 0}
   .stat{background:var(--card);border:1px solid var(--outline-variant);border-radius:12px;padding:12px 16px}
@@ -155,7 +177,7 @@
   }
   .switch.is-on::before{background:var(--success);border-color:var(--success)}
   .switch.is-on .switch-knob{left:27px;background:var(--on-success);border-color:transparent}
-  .tab-btn:focus-visible,.switch:focus-visible,.check-btn:focus-visible,.open-btn:focus-visible,.sync-retry:focus-visible,.intro-note summary:focus-visible{
+  .tab-btn:focus-visible,.switch:focus-visible,.check-btn:focus-visible,.open-btn:focus-visible,.sync-retry:focus-visible,.refresh-btn:focus-visible,.refresh-reload:focus-visible,.intro-note summary:focus-visible{
     outline:3px solid var(--info);outline-offset:2px;
   }
 
@@ -277,7 +299,7 @@
   .hidden{display:none !important}
 
   @media (prefers-reduced-motion: reduce){
-    .tab-btn,.switch::before,.switch-knob,.open-btn,.check-btn{transition:none}
+    .tab-btn,.switch::before,.switch-knob,.open-btn,.check-btn,.refresh-btn{transition:none}
   }
 </style>
 </head>
@@ -304,6 +326,14 @@
       <div class="stat"><b id="statTotal">38</b><span>全件数</span></div>
       <div class="stat urgent"><b id="statToday">4</b><span>本日締切</span></div>
       <div class="stat"><b id="statOpen">36</b><span>受付中</span></div>
+    </div>
+
+    <!-- 個人用リンクで開き、中継がトークンを確認できた場合のみ表示される -->
+    <div class="refresh-block hidden" id="refreshBlock">
+      <button type="button" class="refresh-btn" id="refreshBtn">今すぐ更新</button>
+      <p class="refresh-note">更新には数分かかります。押した直後は表示が変わりません。</p>
+      <p class="refresh-status hidden" id="refreshStatus" role="status" aria-live="polite"></p>
+      <button type="button" class="refresh-reload hidden" id="refreshReload">再読み込みして最新を見る</button>
     </div>
   </header>
 
@@ -951,6 +981,8 @@ function fetchRelayState(){
         });
         persistApplied(false);
         render();
+        // 個人トークンが有効と確認できたので「今すぐ更新」を表示する
+        revealRefreshButton();
         done = true;
         relayLoadFailed = false;
         if(script.parentNode) script.parentNode.removeChild(script);
@@ -1044,6 +1076,202 @@ if(syncRetryEl){
 window.addEventListener('online', function(){
   if(pendingSends.size) processPendingSends();
 });
+
+// ===== 「今すぐ更新」ボタン（個人用リンクで開いた場合のみ） =====
+// 表示条件：中継の mode=list が成功し、個人トークンが有効と確認できた
+// 場合だけ表示する（本人・けんたのどちらの個人リンクでも表示する）。
+// トークンなしの公開リンクでは中継へ何も送らず、ボタンも注意書きも
+// 表示されない。トークンはページに埋め込まず、URL／端末保存分だけを使う。
+// 依頼は中継へ mode=refresh で送り、中継が受け付けた場合だけ
+// {ok:true, accepted:true} が返る。実行状態は mode=refresh-status の
+// {ok:true, status:'queued'|'running'|'done'|'failed'|'idle'} で確認する。
+// 中継が未対応の間は accepted が返らないため、受け付け失敗として表示する。
+// store/product の番兵値は、未対応の中継がチェック書き込みとして処理しても
+// どの行にも一致せず何も書き換えないためのもの。
+const refreshBlockEl = document.getElementById('refreshBlock');
+const refreshBtnEl = document.getElementById('refreshBtn');
+const refreshStatusEl = document.getElementById('refreshStatus');
+const refreshReloadEl = document.getElementById('refreshReload');
+const REFRESH_COOLDOWN_MS = 10 * 60 * 1000; // 受け付け後10分は再依頼を抑止
+const REFRESH_RETRY_MS = 60 * 1000;         // 受け付け失敗後の再試行抑止
+const REFRESH_LS = 'chusen-refresh-last-accepted';
+const REFRESH_SENTINEL = { store: '__refresh_request__', product: '__refresh_request__', state: 'off' };
+let refreshPhase = 'idle'; // idle | sending | waiting | suppressed
+let refreshRevealed = false;
+let refreshPollTimer = null;
+let refreshCooldownTimer = null;
+
+function refreshLastAccepted(){
+  try{ return Number(localStorage.getItem(REFRESH_LS)) || 0; }catch(e){ return 0; }
+}
+function refreshCooldownRemaining(){
+  return Math.max(0, refreshLastAccepted() + REFRESH_COOLDOWN_MS - Date.now());
+}
+function setRefreshStatus(kind, msg){
+  if(!refreshStatusEl) return;
+  refreshStatusEl.textContent = msg || '';
+  refreshStatusEl.className = 'refresh-status'
+    + (kind === 'error' ? ' is-error' : kind === 'ok' ? ' is-ok' : kind === 'busy' ? ' is-busy' : '')
+    + (msg ? '' : ' hidden');
+}
+function applyRefreshButtonState(){
+  if(!refreshBtnEl) return;
+  const remain = refreshCooldownRemaining();
+  refreshBtnEl.disabled = refreshPhase !== 'idle' || remain > 0;
+  refreshBtnEl.textContent = refreshPhase === 'sending' ? '更新を依頼中…'
+    : refreshPhase === 'waiting' ? '更新中…'
+    : '今すぐ更新';
+  if(refreshCooldownTimer){ clearTimeout(refreshCooldownTimer); refreshCooldownTimer = null; }
+  if(remain > 0){
+    refreshCooldownTimer = setTimeout(function(){
+      applyRefreshButtonState();
+      // 完了表示（再読み込みボタン付き）は消さず、抑止中の案内だけ消す
+      if(refreshPhase === 'idle' && refreshReloadEl && refreshReloadEl.classList.contains('hidden')){
+        setRefreshStatus('', '');
+      }
+    }, remain + 500);
+  }
+}
+function relayJsonp(params, cbName){
+  return new Promise(function(resolve, reject){
+    let done = false;
+    const script = document.createElement('script');
+    function cleanup(){
+      try{ delete window[cbName]; }catch(e){ window[cbName] = undefined; }
+      if(script.parentNode) script.parentNode.removeChild(script);
+    }
+    window[cbName] = function(res){
+      if(done) return;
+      done = true;
+      cleanup();
+      resolve(res);
+    };
+    script.onerror = function(){
+      if(done) return;
+      done = true;
+      cleanup();
+      reject(new Error('relay load failed'));
+    };
+    const qs = Object.keys(params).map(function(k){
+      return encodeURIComponent(k) + '=' + encodeURIComponent(params[k]);
+    }).join('&');
+    script.src = RELAY_ENDPOINT + '?' + qs + '&callback=' + cbName;
+    document.head.appendChild(script);
+    setTimeout(function(){
+      if(done) return;
+      done = true;
+      cleanup();
+      reject(new Error('relay timeout'));
+    }, 15000);
+  });
+}
+function stopRefreshPolling(){
+  if(refreshPollTimer){ clearTimeout(refreshPollTimer); refreshPollTimer = null; }
+}
+function startRefreshPolling(){
+  stopRefreshPolling();
+  let tries = 0;
+  const poll = function(){
+    tries++;
+    relayJsonp(Object.assign({ mode: 'refresh-status', t: relayToken }, REFRESH_SENTINEL), '__relayRefreshStatusCb')
+      .then(function(res){
+        if(res && res.ok && res.status){
+          if(res.status === 'queued' || res.status === 'running'){
+            refreshPhase = 'waiting';
+            applyRefreshButtonState();
+            setRefreshStatus('busy', '更新中です…終わったらここに表示します。');
+          } else if(res.status === 'done'){
+            refreshPhase = 'idle';
+            stopRefreshPolling();
+            applyRefreshButtonState();
+            setRefreshStatus('ok', '更新が終わりました' + (res.finishedAt ? '（' + res.finishedAt + '）' : '') + '。');
+            if(refreshReloadEl) refreshReloadEl.classList.remove('hidden');
+            return;
+          } else if(res.status === 'failed'){
+            refreshPhase = 'idle';
+            stopRefreshPolling();
+            applyRefreshButtonState();
+            setRefreshStatus('error', '更新に失敗しました。時間をおいてもう一度試してください。');
+            return;
+          } else if(res.status === 'idle' && tries >= 3){
+            refreshPhase = 'idle';
+            stopRefreshPolling();
+            applyRefreshButtonState();
+            return;
+          }
+        }
+        if(tries < 60) refreshPollTimer = setTimeout(poll, 30000);
+        else { refreshPhase = 'idle'; applyRefreshButtonState(); }
+      }, function(){
+        if(tries < 60) refreshPollTimer = setTimeout(poll, 30000);
+        else { refreshPhase = 'idle'; applyRefreshButtonState(); }
+      });
+  };
+  refreshPollTimer = setTimeout(poll, 15000);
+}
+function refreshRequestFailed(){
+  refreshPhase = 'suppressed';
+  applyRefreshButtonState();
+  setRefreshStatus('error', '更新を受け付けられませんでした。時間をおいてもう一度試してください。');
+  setTimeout(function(){
+    if(refreshPhase === 'suppressed'){
+      refreshPhase = 'idle';
+      applyRefreshButtonState();
+    }
+  }, REFRESH_RETRY_MS);
+}
+function requestRefresh(){
+  if(refreshPhase !== 'idle' || !relayToken) return;
+  const remain = refreshCooldownRemaining();
+  if(remain > 0){
+    setRefreshStatus('busy', '前回の更新依頼から間もないため、あと約'
+      + Math.max(1, Math.ceil(remain / 60000)) + '分で再び依頼できます。');
+    applyRefreshButtonState();
+    return;
+  }
+  refreshPhase = 'sending';
+  applyRefreshButtonState();
+  if(refreshReloadEl) refreshReloadEl.classList.add('hidden');
+  setRefreshStatus('busy', '更新を依頼しています…');
+  relayJsonp(Object.assign({ mode: 'refresh', t: relayToken }, REFRESH_SENTINEL), '__relayRefreshCb')
+    .then(function(res){
+      if(res && res.ok && res.accepted){
+        try{ localStorage.setItem(REFRESH_LS, String(Date.now())); }catch(e){}
+        refreshPhase = 'waiting';
+        applyRefreshButtonState();
+        setRefreshStatus('ok', '更新を受け付けました（' + jstHhmm() + '）。終わったらここに表示します。');
+        startRefreshPolling();
+      } else if(res && res.ok && res.accepted === false && res.reason === 'cooldown'){
+        const sec = Number(res.retryAfterSec) || 0;
+        // 中継側の抑止に合わせて端末側の抑止もそろえる
+        try{
+          localStorage.setItem(REFRESH_LS,
+            String(Date.now() - REFRESH_COOLDOWN_MS + sec * 1000));
+        }catch(e){}
+        refreshPhase = 'idle';
+        applyRefreshButtonState();
+        setRefreshStatus('busy', 'さっき更新を受け付けたばかりです。あと約'
+          + Math.max(1, Math.ceil(sec / 60)) + '分で再び依頼できます。');
+        startRefreshPolling();
+      } else {
+        refreshRequestFailed();
+      }
+    }, refreshRequestFailed);
+}
+function revealRefreshButton(){
+  if(!refreshBlockEl || !relayToken || refreshRevealed) return;
+  refreshRevealed = true;
+  refreshBlockEl.classList.remove('hidden');
+  applyRefreshButtonState();
+  const remain = refreshCooldownRemaining();
+  if(remain > 0){
+    setRefreshStatus('busy', '前回の更新依頼から間もないため、あと約'
+      + Math.max(1, Math.ceil(remain / 60000)) + '分で再び依頼できます。');
+    startRefreshPolling();
+  }
+}
+if(refreshBtnEl) refreshBtnEl.addEventListener('click', requestRefresh);
+if(refreshReloadEl) refreshReloadEl.addEventListener('click', function(){ location.reload(); });
 
 function updateStats(){
   const now = new Date();
