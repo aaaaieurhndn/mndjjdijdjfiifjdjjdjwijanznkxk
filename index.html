@@ -125,27 +125,26 @@
   /* Tabs (sticky) */
   .tabs-wrap{position:sticky;top:0;z-index:20;background:var(--bg);padding:16px 0 8px}
   .tabs{
-    display:grid;grid-template-columns:repeat(4,1fr);gap:8px;
-    background:var(--card);border:1px solid var(--outline-variant);border-radius:16px;padding:8px;
+    display:flex;flex-wrap:nowrap;gap:6px;overflow-x:auto;
+    -webkit-overflow-scrolling:touch;scrollbar-width:none;
+    background:var(--card);border:1px solid var(--outline-variant);border-radius:16px;padding:6px;
   }
+  .tabs::-webkit-scrollbar{display:none}
   .tab-btn{
-    min-width:0;min-height:48px;border:0;background:transparent;color:var(--on-surface-variant);
-    font-size:16px;font-weight:700;border-radius:12px;padding:8px;cursor:pointer;
-    display:flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;
+    flex:1 0 auto;min-width:0;min-height:44px;border:0;background:transparent;color:var(--on-surface-variant);
+    font-size:14px;font-weight:700;border-radius:12px;padding:6px 10px;cursor:pointer;
+    display:flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;
     transition:background-color 180ms cubic-bezier(0.22,1,0.36,1),color 180ms cubic-bezier(0.22,1,0.36,1);
   }
   .tab-btn .count{
-    flex-shrink:0;font-size:13px;font-weight:600;background:var(--inner);
-    color:var(--on-surface-variant);padding:4px 8px;border-radius:8px;line-height:1.4;
+    flex-shrink:0;font-size:12px;font-weight:600;background:var(--inner);
+    color:var(--on-surface-variant);padding:2px 6px;border-radius:8px;line-height:1.4;
     font-variant-numeric:tabular-nums;
   }
   .tab-btn[aria-selected="true"]{background:var(--primary);color:var(--on-primary)}
   .tab-btn[aria-selected="true"] .count{background:var(--info-container);color:var(--info)}
   @media (prefers-color-scheme: light){
     .tab-btn[aria-selected="true"] .count{background:var(--surface);color:var(--primary)}
-  }
-  @media(max-width:560px){
-    .tabs{grid-template-columns:1fr 1fr}
   }
 
   .filter-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;min-height:44px;flex-wrap:wrap}
